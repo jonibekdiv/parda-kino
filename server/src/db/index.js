@@ -8,7 +8,15 @@ let driver;
 async function connect() {
   if (config.databaseUrl) {
     const { default: pg } = await import('pg');
-    const pool = new pg.Pool({ connectionString: config.databaseUrl });
+    const url = new URL(config.databaseUrl);
+    const options = {};
+    if (config.databaseCa) {
+      // Supabase o'z sertifikat markazidan foydalanadi: CA sertifikati bilan server haqiqiyligi to'liq tekshiriladi
+      url.searchParams.delete('sslmode');
+      options.ssl = { ca: config.databaseCa.replace(/\\n/g, '\n'), rejectUnauthorized: true };
+    }
+    if (config.serverless) options.max = 3;
+    const pool = new pg.Pool({ connectionString: url.toString(), ...options });
     return {
       query: (text, params) => pool.query(text, params),
       exec: (sql) => pool.query(sql),
@@ -29,6 +37,7 @@ async function connect() {
       close: () => pool.end(),
     };
   }
+  if (config.serverless) throw new Error('DATABASE_URL berilmagan');
   const { PGlite } = await import('@electric-sql/pglite');
   if (!config.isTest) fs.mkdirSync(config.pgliteDir, { recursive: true });
   const db = await PGlite.create(config.isTest ? undefined : config.pgliteDir);

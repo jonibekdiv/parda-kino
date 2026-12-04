@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import multer from 'multer';
 import { config } from '../config.js';
 import { HttpError } from './http.js';
+import { query } from '../db/index.js';
 
 const MB = 1024 * 1024;
 const startsWith = (buf, hex, offset = 0) => buf.subarray(offset, offset + hex.length / 2).toString('hex') === hex;
@@ -28,7 +29,8 @@ const KINDS = {
 };
 
 export function upload(kind) {
-  const rule = KINDS[kind];
+  // Vercel so'rov hajmi cheklangan (4.5 MB)
+  const rule = config.serverless ? { ...KINDS[kind], max: Math.min(KINDS[kind].max, 4 * MB) } : KINDS[kind];
   const middleware = multer({
     storage: multer.diskStorage({
       destination: (req, file, cb) => {
@@ -47,7 +49,7 @@ export function upload(kind) {
     },
   }).single('file');
 
-  const verify = (req, res, next) => {
+  const verify = async (req, res, next) => {
     if (!req.file) throw new HttpError(400, 'Fayl tanlanmagan', 'UPLOAD');
     const head = Buffer.alloc(16);
     const fd = fs.openSync(req.file.path, 'r');
@@ -58,7 +60,16 @@ export function upload(kind) {
       throw new HttpError(400, 'Fayl mazmuni formatiga mos emas', 'UPLOAD');
     }
     req.fileUrl = `/uploads/${req.file.filename}`;
+    if (config.serverless) {
+      const mime = rule.types[path.extname(req.file.filename)];
+      await query('INSERT INTO files (name, mime, data) VALUES ($1,$2,$3)', [req.file.filename, mime, fs.readFileSync(req.file.path)]);
+      fs.unlinkSync(req.file.path);
+    }
     next();
   };
-  return [middleware, verify];
+  const guard = (req, res, next) => {
+    if (config.serverless && kind === 'video') throw new HttpError(400, 'Vercel\x27da video fayl yuklab bo\x27lmaydi. Video URL manzilini kiriting', 'UPLOAD');
+    next();
+  };
+  return [guard, middleware, verify];
 }

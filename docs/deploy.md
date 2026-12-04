@@ -38,3 +38,21 @@ Botga videoni `/attach KINO_ID` izohi bilan yuboring. Fayl Telegram serverida qo
 ```bash
 docker compose exec -T db pg_dump -U parda parda > backup.sql
 ```
+
+## 8. Vercel + Supabase varianti
+
+Vercel serverless muhit: bot webhook orqali ishlaydi (avtomatik ro'yxatdan o'tadi), yuklangan rasm va subtitrlar bazada saqlanadi (4 MB gacha), video fayl yuklanmaydi (URL kiritiladi yoki Telegram file_id ishlatiladi). Rate limit har bir funksiya nusxasida alohida hisoblanadi.
+
+Vercel loyiha sozlamalari -> Environment Variables:
+
+| O'zgaruvchi | Qiymat |
+|---|---|
+| `DATABASE_URL` | Supabase -> Connect -> **Transaction pooler** manzili (parol bilan) |
+| `DATABASE_CA` | Supabase -> Database -> Settings -> SSL certificate (fayl matni to'liq) |
+| `JWT_SECRET` | kamida 32 belgili tasodifiy matn |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | birinchi admin (parol 10+ belgi) |
+| `BOT_TOKEN`, `BOT_USERNAME` | ixtiyoriy, @BotFather dan |
+| `SMTP_*`, `MAIL_FROM` | ixtiyoriy, email xatlari uchun |
+| `CLIENT_URL` | faqat o'z domeningiz ulanganda: `https://domen.uz` |
+
+O'zgaruvchilar saqlangach Deployments -> Redeploy bosing.

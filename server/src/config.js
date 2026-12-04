@@ -1,5 +1,6 @@
 // Barcha sozlamalar .env faylidan o'qiladi (maxfiy kalitlar kodda saqlanmaydi)
 import dotenv from 'dotenv';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -8,6 +9,8 @@ const rootDir = path.resolve(serverDir, '..');
 dotenv.config({ path: path.join(rootDir, '.env'), quiet: true });
 
 const env = process.env;
+const serverless = !!env.VERCEL; // Vercel: disk faqat vaqtinchalik, doimiy jarayon yo'q
+const vercelUrl = env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : '';
 const isProd = env.NODE_ENV === 'production';
 const isTest = env.NODE_ENV === 'test';
 
@@ -21,10 +24,12 @@ export const config = {
   port: Number(env.PORT || 4000),
   databaseUrl: env.DATABASE_URL || '',
   pgliteDir: env.PGLITE_DIR || path.join(serverDir, 'data', 'pg'),
-  uploadDir: env.UPLOAD_DIR || path.join(serverDir, 'uploads'),
+  serverless,
+  databaseCa: env.DATABASE_CA || '',
+  uploadDir: env.UPLOAD_DIR || (serverless ? path.join(os.tmpdir(), 'parda-uploads') : path.join(serverDir, 'uploads')),
   clientDist: path.join(rootDir, 'client', 'dist'),
   jwtSecret: env.JWT_SECRET || 'faqat-lokal-ishlab-chiqish-uchun-kalit',
-  clientUrl: (env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, ''),
+  clientUrl: (env.CLIENT_URL || vercelUrl || 'http://localhost:5173').replace(/\/$/, ''),
   smtp: { host: env.SMTP_HOST, port: Number(env.SMTP_PORT || 587), user: env.SMTP_USER, pass: env.SMTP_PASS, from: env.MAIL_FROM || 'Parda <no-reply@parda.uz>' },
   botToken: env.BOT_TOKEN || '',
   botUsername: (env.BOT_USERNAME || '').replace('@', ''),

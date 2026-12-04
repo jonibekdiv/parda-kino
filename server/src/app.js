@@ -9,6 +9,8 @@ import rateLimit from 'express-rate-limit';
 import swaggerUi from 'swagger-ui-express';
 import { config } from './config.js';
 import { errorHandler } from './lib/http.js';
+import { one } from './db/index.js';
+import { telegramWebhook } from './bot/webhook.js';
 import { auth } from './routes/auth.js';
 import { movies } from './routes/movies.js';
 import { comments } from './routes/comments.js';
@@ -42,6 +44,7 @@ export function createApp() {
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.get('/api/openapi.json', (req, res) => res.json(openapi));
   app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapi));
+  if (config.serverless) app.post('/api/telegram/webhook', telegramWebhook);
   app.use('/api/auth', auth);
   app.use('/api/movies', movies);
   app.use('/api/comments', comments);
@@ -51,6 +54,13 @@ export function createApp() {
 
   const assets = { maxAge: '7d', index: false };
   app.use('/uploads', express.static(config.uploadDir, assets));
+  if (config.serverless) {
+    app.get('/uploads/:name', async (req, res) => {
+      const file = await one('SELECT mime, data FROM files WHERE name=$1', [req.params.name]);
+      if (!file) return res.status(404).end();
+      res.set('Cache-Control', 'public, max-age=604800').type(file.mime).send(Buffer.from(file.data));
+    });
+  }
   app.use('/subs', express.static(path.join(publicDir, 'subs'), assets));
   app.use(seo);
   app.use(errorHandler);
