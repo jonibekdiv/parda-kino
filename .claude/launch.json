@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "parda-dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5173 },
+    { "name": "parda", "runtimeExecutable": "npm", "runtimeArgs": ["start"], "port": 4000 }
+  ]
+}
