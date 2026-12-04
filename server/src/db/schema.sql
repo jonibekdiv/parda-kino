@@ -1,0 +1,182 @@
+CREATE TABLE IF NOT EXISTS users (
+  id SERIAL PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  first_name TEXT NOT NULL,
+  last_name TEXT NOT NULL DEFAULT '',
+  bio TEXT NOT NULL DEFAULT '',
+  avatar_url TEXT,
+  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user','admin')),
+  is_blocked BOOLEAN NOT NULL DEFAULT FALSE,
+  email_verified BOOLEAN NOT NULL DEFAULT FALSE,
+  telegram_id BIGINT UNIQUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_active_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- email tasdiqlash, parol tiklash, refresh sessiya va telegram bog'lash tokenlari (faqat hash saqlanadi)
+CREATE TABLE IF NOT EXISTS tokens (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type TEXT NOT NULL CHECK (type IN ('verify','reset','refresh','tglink')),
+  token_hash TEXT NOT NULL UNIQUE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS tokens_user_idx ON tokens(user_id, type);
+
+CREATE TABLE IF NOT EXISTS genres (
+  id SERIAL PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE,
+  name_uz TEXT NOT NULL,
+  name_ru TEXT NOT NULL,
+  name_en TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS movies (
+  id SERIAL PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  original_title TEXT NOT NULL DEFAULT '',
+  year INT NOT NULL,
+  country TEXT NOT NULL DEFAULT '',
+  languages TEXT[] NOT NULL DEFAULT '{}',
+  is_translated BOOLEAN NOT NULL DEFAULT FALSE,
+  duration_min INT NOT NULL DEFAULT 0,
+  director TEXT NOT NULL DEFAULT '',
+  actors TEXT[] NOT NULL DEFAULT '{}',
+  description_uz TEXT NOT NULL DEFAULT '',
+  description_ru TEXT NOT NULL DEFAULT '',
+  description_en TEXT NOT NULL DEFAULT '',
+  imdb_rating NUMERIC(3,1),
+  poster_url TEXT,
+  backdrop_url TEXT,
+  trailer_url TEXT,
+  telegram_file_id TEXT,
+  download_url TEXT,
+  license_note TEXT NOT NULL DEFAULT '',
+  is_hidden BOOLEAN NOT NULL DEFAULT FALSE,
+  is_recommended BOOLEAN NOT NULL DEFAULT FALSE,
+  views INT NOT NULL DEFAULT 0,
+  downloads INT NOT NULL DEFAULT 0,
+  rating_avg NUMERIC(4,2) NOT NULL DEFAULT 0,
+  rating_count INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS movies_year_idx ON movies(year);
+CREATE INDEX IF NOT EXISTS movies_created_idx ON movies(created_at DESC);
+
+CREATE TABLE IF NOT EXISTS movie_genres (
+  movie_id INT NOT NULL REFERENCES movies(id) ON DELETE CASCADE,
+  genre_id INT NOT NULL REFERENCES genres(id) ON DELETE CASCADE,
+  PRIMARY KEY (movie_id, genre_id)
+);
+
+CREATE TABLE IF NOT EXISTS video_sources (
+  id SERIAL PRIMARY KEY,
+  movie_id INT NOT NULL REFERENCES movies(id) ON DELETE CASCADE,
+  quality TEXT NOT NULL,
+  url TEXT NOT NULL,
+  UNIQUE (movie_id, quality)
+);
+
+CREATE TABLE IF NOT EXISTS subtitles (
+  id SERIAL PRIMARY KEY,
+  movie_id INT NOT NULL REFERENCES movies(id) ON DELETE CASCADE,
+  lang TEXT NOT NULL,
+  label TEXT NOT NULL,
+  url TEXT NOT NULL,
+  UNIQUE (movie_id, lang)
+);
+
+CREATE TABLE IF NOT EXISTS views_log (
+  id SERIAL PRIMARY KEY,
+  movie_id INT NOT NULL REFERENCES movies(id) ON DELETE CASCADE,
+  user_id INT REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS views_log_idx ON views_log(created_at, movie_id);
+
+CREATE TABLE IF NOT EXISTS favorites (
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  movie_id INT NOT NULL REFERENCES movies(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, movie_id)
+);
+
+CREATE TABLE IF NOT EXISTS ratings (
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  movie_id INT NOT NULL REFERENCES movies(id) ON DELETE CASCADE,
+  score INT NOT NULL CHECK (score BETWEEN 1 AND 10),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, movie_id)
+);
+
+CREATE TABLE IF NOT EXISTS comments (
+  id SERIAL PRIMARY KEY,
+  movie_id INT NOT NULL REFERENCES movies(id) ON DELETE CASCADE,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  parent_id INT REFERENCES comments(id) ON DELETE CASCADE,
+  body TEXT NOT NULL,
+  is_hidden BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS comments_movie_idx ON comments(movie_id, created_at);
+
+CREATE TABLE IF NOT EXISTS reports (
+  id SERIAL PRIMARY KEY,
+  comment_id INT NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  reason TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','resolved')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (comment_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS watch_progress (
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  movie_id INT NOT NULL REFERENCES movies(id) ON DELETE CASCADE,
+  position_sec INT NOT NULL DEFAULT 0,
+  duration_sec INT NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, movie_id)
+);
+
+CREATE TABLE IF NOT EXISTS downloads (
+  id SERIAL PRIMARY KEY,
+  movie_id INT NOT NULL REFERENCES movies(id) ON DELETE CASCADE,
+  user_id INT REFERENCES users(id) ON DELETE SET NULL,
+  telegram_id BIGINT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type TEXT NOT NULL CHECK (type IN ('new_movie','reply','system','announcement')),
+  title TEXT NOT NULL,
+  body TEXT NOT NULL DEFAULT '',
+  link TEXT,
+  is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS notifications_user_idx ON notifications(user_id, is_read);
+
+CREATE TABLE IF NOT EXISTS channels (
+  id SERIAL PRIMARY KEY,
+  chat_id TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  invite_url TEXT NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS bot_users (
+  telegram_id BIGINT PRIMARY KEY,
+  username TEXT,
+  first_name TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
