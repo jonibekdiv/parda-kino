@@ -4,6 +4,7 @@ import { config } from '../config.js';
 import { query, rows, one } from '../db/index.js';
 import { consumeToken } from '../lib/auth.js';
 import { listMovies } from '../services/movies.js';
+import { registerAdmin, isBotAdmin } from './admin.js';
 import { findMovie, unsubscribedChannels, deliverMovie, movieText, siteUrl, linkVideo, addMovieFromTelegram } from './service.js';
 
 const HELP = `Parda boti buyruqlari:
@@ -57,9 +58,6 @@ async function requestMovie(ctx, id) {
   return deliverMovie(ctx.telegram, ctx.from.id, movie);
 }
 
-const isBotAdmin = async (telegramId) => config.adminTelegramIds.includes(String(telegramId))
-  || !!(await one("SELECT 1 FROM users WHERE telegram_id=$1 AND role='admin' AND NOT is_blocked", [telegramId]));
-
 export function createBot(token = config.botToken) {
   const bot = new Telegraf(token);
   bot.catch((err, ctx) => console.error('Bot xatosi:', ctx.updateType, err.message));
@@ -90,10 +88,12 @@ export function createBot(token = config.botToken) {
       await query('UPDATE downloads SET user_id=$1 WHERE telegram_id=$2 AND user_id IS NULL', [userId, ctx.from.id]);
       return ctx.reply('✅ Telegram hisobingiz saytga bog\'landi.');
     }
-    return ctx.reply(`Assalomu alaykum, ${ctx.from.first_name}! 🎬\n\n${HELP}`);
+    const adminHint = (await isBotAdmin(ctx.from.id)) ? '\n\n🛠 /admin - boshqaruv paneli' : '';
+    return ctx.reply(`Assalomu alaykum, ${ctx.from.first_name}! 🎬\n\n${HELP}${adminHint}`);
   });
 
-  bot.help((ctx) => ctx.reply(HELP));
+  registerAdmin(bot);
+  bot.help(async (ctx) => ctx.reply((await isBotAdmin(ctx.from.id)) ? `${HELP}\n\n🛠 /admin - boshqaruv paneli` : HELP));
   bot.command('popular', (ctx) => sendList(ctx, '🔥 Mashhur kinolar:', { sort: 'popular' }));
   bot.command('latest', (ctx) => sendList(ctx, '🆕 Yangi qo\'shilgan kinolar:', { sort: 'added' }));
 

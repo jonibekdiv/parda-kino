@@ -109,3 +109,30 @@ test('botga kino kodi yozilsa aynan shu kino yuboriladi', async () => {
   Telegram.prototype.callApi = original;
   assert.equal(calls.find(([m]) => m === 'sendVideo')[1].video, 'FILE123');
 });
+
+test('/admin paneli faqat adminga ochiladi, kinoni yashiradi', async () => {
+  await query("UPDATE users SET telegram_id=42 WHERE role='admin'");
+  const bot = createBot('1:test');
+  bot.botInfo = { id: 1, is_bot: true, username: 'test_bot', first_name: 'T' };
+  const calls = [];
+  const { Telegram } = await import('telegraf');
+  const original = Telegram.prototype.callApi;
+  Telegram.prototype.callApi = async function callApi(method, payload) {
+    calls.push([method, payload]);
+    return { message_id: 1 };
+  };
+  const from = (id) => ({ id, is_bot: false, first_name: 'A' });
+  const command = (id) => bot.handleUpdate({ update_id: id, message: { message_id: id, date: 0, text: '/admin', entities: [{ type: 'bot_command', offset: 0, length: 6 }], chat: { id, type: 'private' }, from: from(id) } });
+  const press = (id, data) => bot.handleUpdate({ update_id: 100, callback_query: { id: '1', chat_instance: '1', data, from: from(id), message: { message_id: 1, date: 0, chat: { id, type: 'private' } } } });
+  const { id } = await one("SELECT id FROM movies WHERE slug='sintel-2010'");
+  await command(43);
+  await press(43, `a:toggle:${id}`);
+  assert.equal((await one('SELECT is_hidden FROM movies WHERE id=$1', [id])).is_hidden, false);
+  await command(42);
+  await press(42, `a:toggle:${id}`);
+  Telegram.prototype.callApi = original;
+  assert.equal((await one('SELECT is_hidden FROM movies WHERE id=$1', [id])).is_hidden, true);
+  const texts = calls.filter(([m]) => m === 'sendMessage').map(([, p]) => p.text);
+  assert.match(texts[0], /faqat adminlar/);
+  assert.ok(texts.some((t) => t.includes('Boshqaruv paneli')));
+});
