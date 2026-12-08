@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, get } from '../api.js';
@@ -29,6 +30,11 @@ export default function Movie() {
     },
     onError: (e) => window.alert(errorText(e)),
   });
+
+  // bosh sahifadagi "Ko'rish" tugmasi to'g'ridan-to'g'ri playerga olib keladi
+  useEffect(() => {
+    if (movie?.id && window.location.hash === '#watch') document.getElementById('watch')?.scrollIntoView();
+  }, [movie?.id]);
 
   if (query.isPending) return <Loading />;
   if (query.error?.response?.status === 404) return <NotFound />;

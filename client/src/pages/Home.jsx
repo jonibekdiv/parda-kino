@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { get } from '../api.js';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, get } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useUi, useSeo } from '../ui.jsx';
 import { Row } from '../components/MovieCard.jsx';
@@ -14,7 +14,12 @@ const SECTIONS = [
 
 // Bosh banner: tavsiya etilgan kinolar navbat bilan almashadi
 function Hero({ movies }) {
-  const { t, genreName, description } = useUi();
+  const { t, genreName, description, errorText } = useUi();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const favorites = useQuery({ queryKey: ['me', 'favorites'], queryFn: () => get('/me/favorites'), enabled: !!user });
+  const [copied, setCopied] = useState(false);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const hero = movies[index % movies.length];
@@ -26,17 +31,55 @@ function Hero({ movies }) {
   }, [index, paused, movies.length]);
 
   const art = hero.backdropUrl ? encodeURI(hero.backdropUrl) : '';
+  const rating = hero.ratingAvg || hero.imdbRating;
+  const saved = !!favorites.data?.items.some((m) => m.id === hero.id);
+  const step = (direction) => setIndex((i) => (i + direction + movies.length) % movies.length);
+  const toggleFavorite = async () => {
+    if (!user) return navigate('/login');
+    try {
+      await api[saved ? 'delete' : 'put'](`/movies/${hero.id}/favorite`);
+      return await client.invalidateQueries({ queryKey: ['me', 'favorites'] });
+    } catch (e) {
+      return window.alert(errorText(e));
+    }
+  };
+  const share = async () => {
+    const url = `${window.location.origin}/movies/${hero.slug}`;
+    try {
+      if (navigator.share) return await navigator.share({ title: hero.title, url });
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      return setTimeout(() => setCopied(false), 2000);
+    } catch {
+      return null; // foydalanuvchi bekor qildi
+    }
+  };
   return (
     <section className="hero" data-art={art} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       <div key={`art-${hero.id}`} className="hero-art" style={{ backgroundImage: art ? `url("${art}")` : 'none' }} aria-hidden="true" />
-      <div className="curtain left" aria-hidden="true" />
-      <div className="curtain right" aria-hidden="true" />
       <div key={hero.id} className="hero-text">
         <h1>{hero.title}</h1>
-        <p className="muted">{hero.year}, {hero.genres.map(genreName).join(', ')}</p>
-        <p>{description(hero)}</p>
-        <Link className="btn primary" to={`/movies/${hero.slug}`}>▶ {t('home.watch')}</Link>
+        <p className="hero-meta">
+          {rating ? <b>★ {rating.toFixed(1)}</b> : null}
+          <span>{hero.year}</span>
+          {hero.durationMin ? <span>{hero.durationMin} {t('m.min')}</span> : null}
+          <span>{hero.genres.map(genreName).join(', ')}</span>
+        </p>
+        <p className="hero-lead">{description(hero)}</p>
+        <div className="hero-actions">
+          <Link className="btn primary" to={`/movies/${hero.slug}#watch`}>▶ {t('home.watch')}</Link>
+          <Link className="btn glass" to={`/movies/${hero.slug}`}>{t('home.details')}</Link>
+          <button className="btn glass icon" onClick={toggleFavorite} aria-pressed={saved} aria-label={t(saved ? 'm.removeFav' : 'm.addFav')} title={t(saved ? 'm.removeFav' : 'm.addFav')}>{saved ? '♥' : '♡'}</button>
+          <button className="btn glass icon" onClick={share} aria-label={t('share')} title={t('share')}>↗</button>
+          {copied && <span role="status">{t('copied')}</span>}
+        </div>
       </div>
+      {movies.length > 1 && (
+        <div className="hero-arrows">
+          <button onClick={() => step(-1)} aria-label={t('prev')}>‹</button>
+          <button onClick={() => step(1)} aria-label={t('next')}>›</button>
+        </div>
+      )}
       {movies.length > 1 && (
         <div className="hero-dots">
           {movies.map((m, i) => <button key={m.id} className={i === index % movies.length ? 'on' : ''} aria-label={m.title} aria-current={i === index % movies.length} onClick={() => setIndex(i)} />)}
@@ -60,7 +103,7 @@ export default function Home() {
     <Query query={home} cards={12}>
       {(data) => (
           <>
-            {data.added.length ? <Hero movies={data.recommended.length ? data.recommended : data.added.slice(0, 5)} /> : <Empty text={t('u.empty')} />}
+            {data.added.length ? <Hero movies={(data.recommended.length ? data.recommended : data.added).slice(0, 6)} /> : <Empty text={t('u.empty')} />}
             <div className="page">
               <form className="searchbar" role="search" onSubmit={(e) => { e.preventDefault(); navigate(`/movies?q=${encodeURIComponent(q)}`); }}>
                 <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} maxLength={100} />

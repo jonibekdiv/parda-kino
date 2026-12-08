@@ -19,19 +19,31 @@ export default function Layout({ children }) {
     window.scrollTo(0, 0);
   }, [pathname]);
 
-  const count = (n) => (n ? <span className="badge">{n}</span> : null);
+  // bosh sahifada menyu banner ustida shaffof turadi, aylantirilganda to'qlashadi
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  const over = pathname === '/' && !scrolled && !open;
+
+  const count = (n) =>(n ? <span className="badge">{n}</span> : null);
 
   return (
     <>
-      <header className="header">
+      <header className={over ? 'header over' : 'header'}>
         <Link to="/" className="logo">Parda</Link>
         <button className="btn ghost menu-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>{t('nav.menu')}</button>
         <nav className={open ? 'nav open' : 'nav'}>
           <NavLink to="/" end>{t('nav.home')}</NavLink>
-          <NavLink to="/movies">{t('nav.catalog')}</NavLink>
+          <NavLink to="/movies" end>{t('nav.catalog')}</NavLink>
+          <Link to="/movies?genre=animation">{t('nav.cartoons')}</Link>
           {user && <NavLink to="/favorites">{t('nav.favorites')}{count(favorites.data?.items.length)}</NavLink>}
           {user?.role === 'admin' && <NavLink to="/admin">{t('nav.admin')}</NavLink>}
           <span className="spacer" />
+          <Link to="/movies" className="btn ghost icon" aria-label={t('search')} title={t('search')}>🔍</Link>
           <select aria-label={t('language')} value={lang} onChange={(e) => setLang(e.target.value)}>
             {LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}
           </select>

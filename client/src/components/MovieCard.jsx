@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useUi } from '../ui.jsx';
 
@@ -8,14 +8,18 @@ export function Poster({ movie, eager }) {
   return <img className="poster" src={movie.posterUrl} alt={movie.title} loading={eager ? 'eager' : 'lazy'} decoding="async" width="500" height="750" onError={() => setFailed(true)} />;
 }
 
+const NEW_DAYS = 7;
+
 export default function MovieCard({ movie, note }) {
-  const { genreName } = useUi();
+  const { genreName, t } = useUi();
+  const isNew = Date.now() - new Date(movie.createdAt).getTime() < NEW_DAYS * 86400000;
   const rating = movie.ratingAvg || movie.imdbRating;
   const progress = movie.duration ? Math.min(100, (movie.position / movie.duration) * 100) : 0;
   return (
     <Link to={`/movies/${movie.slug}`} className="card">
       <div className="card-art">
         <Poster movie={movie} />
+        {isNew && <span className="card-badge">{t('badge.new')}</span>}
         {rating ? <span className="card-rating">★ {rating.toFixed(1)}</span> : null}
         {progress > 0 && <span className="progress"><i style={{ width: `${progress}%` }} /></span>}
       </div>
@@ -25,9 +29,22 @@ export default function MovieCard({ movie, note }) {
   );
 }
 
-export const Row = ({ title, items, more, moreLabel }) => (items?.length ? (
-  <section className="section">
-    <div className="section-head"><h2>{title}</h2>{more && <Link to={more}>{moreLabel}</Link>}</div>
-    <div className="row">{items.map((m) => <MovieCard key={m.id} movie={m} />)}</div>
-  </section>
-) : null);
+export function Row({ title, items, more, moreLabel }) {
+  const { t } = useUi();
+  const track = useRef(null);
+  if (!items?.length) return null;
+  const scroll = (direction) => track.current.scrollBy({ left: direction * track.current.clientWidth * 0.85, behavior: 'smooth' });
+  return (
+    <section className="section">
+      <div className="section-head">
+        <h2>{title}</h2>
+        <div className="row-tools">
+          {more && <Link to={more}>{moreLabel} ›</Link>}
+          <button type="button" onClick={() => scroll(-1)} aria-label={t('prev')}>‹</button>
+          <button type="button" onClick={() => scroll(1)} aria-label={t('next')}>›</button>
+        </div>
+      </div>
+      <div className="row" ref={track}>{items.map((m) => <MovieCard key={m.id} movie={m} />)}</div>
+    </section>
+  );
+}

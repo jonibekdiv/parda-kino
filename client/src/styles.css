@@ -232,6 +232,49 @@ html:not(.ready) .hero-text > * { animation-play-state: paused; }
   @keyframes reveal { from { opacity: .15; transform: translateY(40px); } }
 }
 
+/* ---------- Kinoteatr tuzilmasi: shaffof menyu, to'liq banner, strelkali qatorlar ---------- */
+.header { transition: background .3s, border-color .3s; }
+.header.over { background: linear-gradient(180deg, rgba(10, 5, 12, .85), transparent); border-bottom-color: transparent; backdrop-filter: none; color: #fff; }
+.header.over .nav a:not(.btn) { color: #e8dde8; }
+.header.over .btn.ghost, .header.over select { color: #fff; background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .2); }
+.header.over select option { color: #231827; }
+.btn.icon { min-width: 2.7rem; padding-inline: .7rem; }
+
+.hero { min-height: clamp(480px, 88vh, 760px); margin-top: -65px; padding: 7rem clamp(1rem, 4vw, 3rem) 4.5rem; }
+.hero-art::after { background: linear-gradient(90deg, rgba(14, 8, 16, .94) 0%, rgba(14, 8, 16, .55) 45%, rgba(14, 8, 16, .05) 75%), linear-gradient(0deg, var(--bg), transparent 38%); }
+.hero-text { max-width: 36rem; }
+.hero-text h1 { font-size: clamp(2.2rem, 6vw, 4.2rem); margin-bottom: .35em; text-shadow: 0 4px 24px rgba(0, 0, 0, .6); }
+.hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; color: #e8dde8; }
+.hero-meta b { padding: 0 .55rem; border-radius: 6px; background: #f2b84b; color: #231827; }
+.hero-lead { color: #d9ccd9; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; }
+.hero-actions .btn { padding-block: .75rem; }
+.hero-actions .btn.primary { padding-inline: 2rem; }
+.btn.glass { color: #fff; background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .18); backdrop-filter: blur(8px); }
+.hero-dots { left: clamp(1rem, 4vw, 3rem); right: auto; }
+.hero-arrows { position: absolute; z-index: 1; right: clamp(1rem, 4vw, 3rem); bottom: 1.2rem; display: flex; gap: .6rem; }
+.hero-arrows button { width: 2.8rem; height: 2.8rem; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .22); background: rgba(0, 0, 0, .35); color: #fff; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.hero-arrows button:hover { border-color: #f2b84b; }
+
+.page { max-width: 1440px; }
+.section-head { align-items: center; }
+.section-head h2 { margin: 0; }
+.row-tools { display: flex; align-items: center; gap: .5rem; }
+.row-tools a { margin-right: .5rem; }
+.row-tools button { width: 2.1rem; height: 2.1rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 1.2rem; line-height: 1; cursor: pointer; }
+.row-tools button:hover { border-color: var(--gold); }
+.row { scrollbar-width: none; padding-top: .8rem; }
+.row::-webkit-scrollbar { display: none; }
+.card-art { border-top: 0; border-radius: 14px; }
+.card .poster { border-radius: 14px; }
+.card-badge { position: absolute; z-index: 1; top: .55rem; right: .55rem; padding: .1rem .55rem; border-radius: 7px; background: #fff; color: #231827; font-size: .72rem; font-weight: 600; }
+.card-rating { top: auto; right: auto; left: .55rem; bottom: .7rem; z-index: 1; }
+
+@media (max-width: 860px) {
+  .row-tools button, .hero-arrows { display: none; }
+  .hero { min-height: 78vh; padding-top: 5.5rem; }
+}
+
 @media (max-width: 860px) {
   .header { flex-wrap: wrap; gap: .5rem; }
   .menu-toggle { display: inline-flex; }
