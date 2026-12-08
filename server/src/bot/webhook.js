@@ -16,5 +16,15 @@ export async function telegramWebhook(req, res) {
 
 export async function registerWebhook() {
   if (!config.botToken) return;
-  await instance().telegram.setWebhook(`${config.clientUrl}/api/telegram/webhook`, { secret_token: secret });
+  // bir nechta funksiya nusxasi bir vaqtda ishga tushsa Telegram 429 qaytarishi mumkin: kutib qayta urinamiz
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await instance().telegram.setWebhook(`${config.clientUrl}/api/telegram/webhook`, { secret_token: secret });
+      console.log('Webhook o\'rnatildi');
+      return;
+    } catch (error) {
+      if (attempt === 3) throw error;
+      await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+    }
+  }
 }
