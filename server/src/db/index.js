@@ -1,6 +1,7 @@
 // Database qatlami: serverda PostgreSQL (DATABASE_URL), lokal kompyuterda o'rnatishsiz ishlaydigan PGlite.
 // Ikkalasida ham bir xil SQL va parametrli so'rovlar ($1, $2) ishlatiladi - SQL Injection'dan himoya shu.
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import { config } from '../config.js';
 
 let driver;
@@ -51,8 +52,29 @@ async function connect() {
 
 export async function initDb() {
   if (driver) return;
-  driver = await connect();
-  await driver.exec(fs.readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
+  const connection = await connect();
+  try {
+    await migrate(connection);
+  } catch (error) {
+    await connection.close();
+    throw error;
+  }
+  driver = connection;
+}
+
+// Sxema faqat o'zgarganda qo'llanadi. Serverless'da bir nechta nusxa bir vaqtda ishga tushsa,
+// advisory lock ularni navbatga qo'yadi (aks holda "deadlock detected").
+async function migrate(db) {
+  const schema = fs.readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
+  const version = crypto.createHash('sha256').update(schema).digest('hex');
+  const applied = await db.query('SELECT version FROM schema_version').then((r) => r.rows[0]?.version, () => null);
+  if (applied === version) return;
+  await db.exec(`SELECT pg_advisory_xact_lock(727272);
+${schema}
+CREATE TABLE IF NOT EXISTS schema_version (version TEXT PRIMARY KEY);
+ALTER TABLE schema_version ENABLE ROW LEVEL SECURITY;
+DELETE FROM schema_version;
+INSERT INTO schema_version (version) VALUES ('${version}');`);
 }
 
 export const query = (text, params = []) => driver.query(text, params);
