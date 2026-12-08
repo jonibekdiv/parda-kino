@@ -50,7 +50,7 @@ export default function Layout({ children }) {
           )}
         </nav>
       </header>
-      <main>{children}</main>
+      <main><div key={pathname} className="route">{children}</div></main>
       <footer className="footer">
         <div>
           <strong className="logo">Parda</strong>

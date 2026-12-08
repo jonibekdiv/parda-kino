@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
+import Curtain from './components/Curtain.jsx';
 import { Protected } from './auth.jsx';
 import { Loading } from './components/States.jsx';
 import Home from './pages/Home.jsx';
@@ -19,6 +20,7 @@ export default function App() {
   const guard = (element, admin) => <Protected admin={admin}>{element}</Protected>;
   return (
     <Layout>
+      <Curtain />
       <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/" element={<Home />} />
