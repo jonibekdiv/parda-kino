@@ -60,7 +60,25 @@ docs/           database diagrammasi, deploy, himoya qo'llanmasi
 
 ## Screenshotlar
 
-_(`docs/screenshots/` papkasiga bosh sahifa, katalog, kino sahifasi, admin panel va bot rasmlarini qo'shing)_
+### Bosh sahifa
+
+![Bosh sahifa](docs/screenshots/bosh-sahifa.jpg)
+
+### Katalog
+
+![Katalog](docs/screenshots/katalog.jpg)
+
+### Kino sahifasi
+
+![Kino sahifasi](docs/screenshots/kino.jpg)
+
+### Admin panel
+
+![Admin panel](docs/screenshots/admin.jpg)
+
+### Telefon
+
+<img src="docs/screenshots/mobil.jpg" alt="Telefon ko'rinishi" width="300">
 
 ## Kontent litsenziyasi
 

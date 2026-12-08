@@ -5,3 +5,4 @@ server/uploads/
 .env
 *.log
 .claude/settings.local.json
+.playwright-mcp/
