@@ -6,7 +6,11 @@ import { useAuth } from '../auth.jsx';
 const MAX_WAIT = 10000; // sekin internetda ham parda abadiy yopiq qolmaydi
 const MIN_WAIT = 900;
 
-const inViewport = (el) => el.getBoundingClientRect().top < window.innerHeight;
+// faqat haqiqatan ko'rinayotgan rasmlar: yon tomonga surilgan "lazy" rasmlar yuklanmaydi, ularni kutmaymiz
+const inViewport = (el) => {
+  const box = el.getBoundingClientRect();
+  return box.top < window.innerHeight && box.bottom > 0 && box.left < window.innerWidth && box.right > 0;
+};
 
 export default function Curtain() {
   const { user } = useAuth();
