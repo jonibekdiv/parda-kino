@@ -17,6 +17,7 @@ import { comments } from './routes/comments.js';
 import { me } from './routes/me.js';
 import { admin } from './routes/admin.js';
 import { seo } from './routes/seo.js';
+import { stream } from './routes/stream.js';
 import { openapi } from './docs/openapi.js';
 
 const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
@@ -45,6 +46,7 @@ export function createApp() {
   app.get('/api/openapi.json', (req, res) => res.json(openapi));
   app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapi));
   if (config.serverless) app.post('/api/telegram/webhook', telegramWebhook);
+  app.use('/api/stream', stream);
   app.use('/api/auth', auth);
   app.use('/api/movies', movies);
   app.use('/api/comments', comments);

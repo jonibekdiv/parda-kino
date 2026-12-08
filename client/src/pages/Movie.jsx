@@ -39,7 +39,7 @@ export default function Movie() {
   const rate = (score) => (user ? act.mutate(() => (movie.mine?.rating === score ? api.delete(`/movies/${movie.id}/rating`) : api.put(`/movies/${movie.id}/rating`, { score }))) : needLogin());
   const trailer = youtubeId(movie.trailerUrl);
   const facts = [
-    [t('m.original'), movie.originalTitle], [t('cat.year'), movie.year], [t('cat.country'), movie.country],
+    [t('m.code'), movie.id], [t('m.original'), movie.originalTitle], [t('cat.year'), movie.year], [t('cat.country'), movie.country],
     [t('cat.genre'), movie.genres.map(genreName).join(', ')], [t('m.duration'), movie.durationMin && `${movie.durationMin} ${t('m.min')}`],
     [t('m.director'), movie.director], [t('m.actors'), movie.actors.join(', ')], [t('language'), movie.languages.map((l) => t(`lang.${l}`)).join(', ')],
     ['IMDb', movie.imdbRating], [t('m.rating'), movie.ratingCount ? `★ ${movie.ratingAvg.toFixed(1)} / 10 (${movie.ratingCount})` : '—'], [t('m.views'), movie.views],

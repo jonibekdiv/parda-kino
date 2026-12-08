@@ -126,7 +126,7 @@ export default function Movies() {
   return (
     <>
       <div className="actions"><button className="btn primary" onClick={() => setEditing({ id: null, initial: BLANK })}>Kino qo'shish</button></div>
-      <PagedList url="/admin/movies" searchable head={['ID', 'Nomi', 'Yil', 'Ko\'rish', 'Yuklash', 'Holat', 'Amallar']} row={(m) => [
+      <PagedList url="/admin/movies" searchable head={['Kod', 'Nomi', 'Yil', 'Ko\'rish', 'Yuklash', 'Holat', 'Amallar']} row={(m) => [
         m.id, <Link to={`/movies/${m.slug}`}>{m.title}</Link>, m.year, m.views, m.downloads, m.isHidden ? 'Yashirin' : 'Ochiq',
         <div className="actions">
           <button className="btn small" onClick={() => edit(m.id)}>Tahrirlash</button>

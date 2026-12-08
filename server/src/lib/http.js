@@ -21,7 +21,7 @@ export function parse(schema, data) {
 export const idParam = (value) => parse(z.coerce.number().int().positive().max(2147483647), value);
 export const paging = { page: z.coerce.number().int().min(1).max(10000).default(1), limit: z.coerce.number().int().min(1).max(50).default(20) };
 // javascript: kabi xavfli havolalarni o'tkazmaydi
-export const safeUrl = z.string().trim().max(2000).refine((v) => v === '' || /^https?:\/\//i.test(v) || /^\/(uploads|subs)\/[\w.-]+$/.test(v), 'URL http(s) yoki /uploads/ bo\'lishi kerak');
+export const safeUrl = z.string().trim().max(2000).refine((v) => v === '' || /^https?:\/\//i.test(v) || /^\/(uploads|subs)\/[\w.-]+$/.test(v) || /^\/api\/stream\/\d+$/.test(v), 'URL http(s) yoki /uploads/ bo\'lishi kerak');
 
 export function errorHandler(err, req, res, next) {
   if (res.headersSent) return next(err);

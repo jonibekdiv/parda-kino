@@ -46,3 +46,9 @@ HTML5 `<video>` + o'z boshqaruv tugmalari. Sifat almashganda vaqt eslab qolinadi
 - `ON CONFLICT DO NOTHING` nima uchun kerak?
 - Yashirilgan kino sitemap va katalogda nega ko'rinmaydi?
 - Bot kanalda admin bo'lmasa nima bo'ladi?
+
+## Kino kodi va Telegram ombori (`bot/service.js`, `routes/stream.js`)
+- Kodi = kinoning ID raqami. Botga raqam yuborilsa, obuna tekshiriladi va kino keladi.
+- Admin botga video yuboradi (izoh: `Nomi | yil`), kino saytga qo'shiladi. Baza faqat `file_id` saqlaydi, video Telegram'da turadi.
+- Saytda ijro: `/api/stream/ID` Telegram'dan bo'lakni olib beradi (Range). Bot tokeni brauzerga chiqmaydi.
+- Cheklov: Bot API faylni 20 MB gacha qaytaradi.

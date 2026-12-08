@@ -4,7 +4,7 @@ import { config } from '../config.js';
 import { query, rows, one } from '../db/index.js';
 import { consumeToken } from '../lib/auth.js';
 import { listMovies } from '../services/movies.js';
-import { findMovie, unsubscribedChannels, deliverMovie, movieText, siteUrl } from './service.js';
+import { findMovie, unsubscribedChannels, deliverMovie, movieText, siteUrl, linkVideo, addMovieFromTelegram } from './service.js';
 
 const HELP = `Parda boti buyruqlari:
 /search nom - kino qidirish
@@ -14,7 +14,14 @@ const HELP = `Parda boti buyruqlari:
 /profile - profilim
 /help - yordam
 
-Kino nomini oddiy xabar qilib yuborsangiz ham qidiraman.`;
+🔢 Kino kodini yuboring (masalan: 2) - kinoni darhol olasiz.
+Kino nomini yozsangiz, qidiraman.`;
+
+const UPLOAD_HELP = `Yangi kino qo'shish: videoni quyidagi izoh bilan yuboring:
+Kino nomi | 2024
+Tavsif (ixtiyoriy)
+
+Mavjud kinoga fayl bog'lash: izohga "/attach KOD" yozing.`;
 
 const listKeyboard = (items) => Markup.inlineKeyboard(items.map((m) => [Markup.button.callback(`${m.title} (${m.year})`, `m:${m.id}`)]));
 
@@ -119,19 +126,34 @@ export function createBot(token = config.botToken) {
   callback(/^d:(\d{1,9})$/, (ctx, id) => requestMovie(ctx, Number(id)));
   callback(/^g:([a-z0-9-]{1,60})$/, (ctx, slug) => sendList(ctx, 'Shu janrdagi kinolar:', { genre: slug }));
 
-  // Admin kinoga fayl bog'laydi: videoni botga "/attach 12" izohi bilan yuboradi
+  // Admin video yuboradi: izohda "Nomi | yil" - yangi kino, "/attach KOD" - mavjud kinoga bog'lash
   bot.on(['video', 'document'], async (ctx) => {
-    if (!(await isBotAdmin(ctx.from.id))) return ctx.reply(HELP);
-    const fileId = (ctx.message.video || ctx.message.document).file_id;
-    const match = /^\/attach\s+(\d{1,9})/.exec(ctx.message.caption || '');
-    if (!match) return ctx.reply(`file_id:\n${fileId}\n\nKinoga bog'lash uchun videoni "/attach KINO_ID" izohi bilan yuboring.`);
-    const movie = await one('UPDATE movies SET telegram_file_id=$1 WHERE id=$2 RETURNING title', [fileId, Number(match[1])]);
-    return ctx.reply(movie ? `✅ Fayl "${movie.title}" kinosiga bog'landi.` : 'Bunday ID li kino yo\'q.');
+    if (!(await isBotAdmin(ctx.from.id))) return ctx.reply(`Kino qo'shish faqat adminlar uchun.\n\n${HELP}`);
+    const media = ctx.message.video || ctx.message.document;
+    if (ctx.message.document && !media.mime_type?.startsWith('video/')) return ctx.reply('Faqat video fayl yuboring.');
+    const caption = (ctx.message.caption || '').trim();
+    const attach = /^\/attach\s+(\d{1,9})/.exec(caption);
+    if (!attach && (!caption || /^[/|]/.test(caption))) return ctx.reply(UPLOAD_HELP);
+
+    const movie = attach ? await linkVideo(Number(attach[1]), media) : await addMovieFromTelegram(media, caption);
+    if (!movie) return ctx.reply('Bunday kodli kino yo\'q.');
+    const status = attach ? 'kinosiga fayl bog\'landi' : movie.created ? 'saytga qo\'shildi' : 'allaqachon qo\'shilgan';
+    return ctx.reply([
+      `✅ "${movie.title}" ${status}.`,
+      `🔢 Kod: ${movie.id}`,
+      movie.onSite ? '▶ Saytda ham ijro etiladi.' : '⚠ Fayl 20 MB dan katta: botda yuboriladi, saytda ijro etilmaydi.',
+      siteUrl(`/movies/${movie.slug}`) ?? '',
+    ].join('\n'));
   });
 
-  bot.on('text', (ctx) => {
+  bot.on('text', async (ctx) => {
     const q = ctx.message.text.trim();
     if (q.startsWith('/')) return ctx.reply(HELP);
+    // faqat raqam yuborilsa - kino kodi
+    if (/^\d{1,9}$/.test(q) && (await findMovie(Number(q)))) {
+      await sendCard(ctx, Number(q));
+      return requestMovie(ctx, Number(q));
+    }
     return sendList(ctx, `🔎 "${q.slice(0, 50)}" bo'yicha:`, { q: q.slice(0, 100) });
   });
 
