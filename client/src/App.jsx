@@ -7,6 +7,7 @@ import { Loading } from './components/States.jsx';
 import Home from './pages/Home.jsx';
 import Catalog from './pages/Catalog.jsx';
 import NotFound from './pages/NotFound.jsx';
+import { Requests, CollectionList, CollectionPage } from './pages/Community.jsx';
 import { Login, Register, Forgot, Reset, Verify } from './pages/Auth.jsx';
 
 // kamroq ochiladigan sahifalar alohida yuklanadi (tezlik uchun)
@@ -27,6 +28,9 @@ export default function App() {
           <Route path="/movies" element={<Catalog />} />
           <Route path="/movies/:slug" element={<Movie />} />
           <Route path="/about" element={<About />} />
+          <Route path="/requests" element={<Requests />} />
+          <Route path="/collections" element={<CollectionList />} />
+          <Route path="/collections/:slug" element={<CollectionPage />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<Forgot />} />

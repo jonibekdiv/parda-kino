@@ -6,6 +6,7 @@ import { useSeo } from '../ui.jsx';
 import { Query } from '../components/States.jsx';
 import NotFound from '../pages/NotFound.jsx';
 import Movies from './Movies.jsx';
+import { RequestsAdmin, CollectionsAdmin } from './Community.jsx';
 import { Users, CommentsAdmin, Reports, Telegram, Genres, Announcements } from './Manage.jsx';
 
 const TOTALS = [
@@ -55,7 +56,7 @@ function Dashboard() {
 }
 
 const SECTIONS = {
-  '': ['Dashboard', Dashboard], movies: ['Kinolar', Movies], genres: ['Janrlar', Genres], users: ['Foydalanuvchilar', Users],
+  '': ['Dashboard', Dashboard], movies: ['Kinolar', Movies], requests: ['Buyurtmalar', RequestsAdmin], collections: ['To\'plamlar', CollectionsAdmin],genres: ['Janrlar', Genres], users: ['Foydalanuvchilar', Users],
   comments: ['Izohlar', CommentsAdmin], reports: ['Shikoyatlar', Reports], telegram: ['Telegram bot', Telegram], announcements: ['E\'lonlar', Announcements],
 };
 

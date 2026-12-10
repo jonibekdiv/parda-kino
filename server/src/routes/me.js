@@ -28,6 +28,8 @@ const movieList = (join, order, extra = '', where = '') => async (req, res) => {
 const PROGRESS = ', x.position_sec AS "position", x.duration_sec AS "duration", x.updated_at AS "at"';
 
 me.get('/favorites', movieList('favorites x', 'x.created_at DESC'));
+me.get('/later', movieList('user_lists x', 'x.created_at DESC', '', "AND x.list='later'"));
+me.get('/watched', movieList('user_lists x', 'x.created_at DESC', '', "AND x.list='watched'"));
 me.get('/history', movieList('watch_progress x', 'x.updated_at DESC', PROGRESS));
 me.get('/continue', movieList('watch_progress x', 'x.updated_at DESC', PROGRESS, 'AND x.position_sec > 5 AND x.position_sec < x.duration_sec * 0.95'));
 me.get('/ratings', movieList('ratings x', 'x.updated_at DESC', ', x.score, x.updated_at AS "at"'));

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import Search from './Search.jsx';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../auth.jsx';
 import { useUi } from '../ui.jsx';
@@ -29,7 +30,29 @@ export default function Layout({ children }) {
   }, []);
   const over = pathname === '/' && !scrolled && !open;
 
-  const count = (n) =>(n ? <span className="badge">{n}</span> : null);
+  const navigate = useNavigate();
+  const random = async () => {
+    const current = pathname.startsWith('/movies/') ? pathname.split('/')[2] : '';
+    try {
+      navigate(`/movies/${(await get('/movies/random', { not: current })).slug}`);
+    } catch {
+      navigate('/movies');
+    }
+  };
+
+  // brauzer "ilova qilib o'rnatish" mumkinligini bildirsa tugma chiqadi
+  const [install, setInstall] = useState(null);
+  useEffect(() => {
+    const onPrompt = (e) => { e.preventDefault(); setInstall(e); };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
+  }, []);
+  const installApp = async () => {
+    await install.prompt();
+    setInstall(null);
+  };
+
+  const count = (n) => (n ?<span className="badge">{n}</span> : null);
 
   return (
     <>
@@ -40,10 +63,14 @@ export default function Layout({ children }) {
           <NavLink to="/" end>{t('nav.home')}</NavLink>
           <NavLink to="/movies" end>{t('nav.catalog')}</NavLink>
           <Link to="/movies?genre=animation">{t('nav.cartoons')}</Link>
+          <NavLink to="/collections">{t('nav.collections')}</NavLink>
+          <NavLink to="/requests">{t('nav.requests')}</NavLink>
           {user && <NavLink to="/favorites">{t('nav.favorites')}{count(favorites.data?.items.length)}</NavLink>}
           {user?.role === 'admin' && <NavLink to="/admin">{t('nav.admin')}</NavLink>}
           <span className="spacer" />
-          <Link to="/movies" className="btn ghost icon" aria-label={t('search')} title={t('search')}>🔍</Link>
+          <Search />
+          <button type="button" className="btn ghost icon" onClick={random} aria-label={t('random')} title={t('random')}>🎲</button>
+          {install && <button type="button" className="btn ghost" onClick={installApp}>📱 {t('install')}</button>}
           <select aria-label={t('language')} value={lang} onChange={(e) => setLang(e.target.value)}>
             {LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}
           </select>

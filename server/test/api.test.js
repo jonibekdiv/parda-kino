@@ -89,7 +89,7 @@ test('sevimlilar takrorlanmaydi, reyting o\'rtachasi hisoblanadi', async () => {
   assert.deepEqual([res.body.ratingAvg, res.body.ratingCount], [8.5, 2]);
   await request(app).put(`/api/movies/${movie.id}/progress`).set(as(userToken)).send({ position: 100, duration: 900 }).expect(204);
   const detail = (await request(app).get(`/api/movies/${movie.slug}`).set(as(userToken)).expect(200)).body;
-  assert.deepEqual(detail.mine, { favorite: true, rating: 8, position: 100 });
+  assert.deepEqual(detail.mine, { favorite: true, later: false, watched: false, rating: 8, position: 100 });
   assert.equal((await request(app).get('/api/me/continue').set(as(userToken))).body.items.length, 1);
 });
 
@@ -141,4 +141,30 @@ test('SEO va hujjat', async () => {
   assert.match((await request(app).get('/sitemap.xml').expect(200)).text, /movies\/sintel-2010/);
   const docs = (await request(app).get('/api/openapi.json').expect(200)).body;
   assert.ok(docs.paths['/auth/login'].post);
+});
+
+test('yangi fishkalar: tasodifiy, kod bilan qidirish, ro\'yxatlar, buyurtma, to\'plam', async () => {
+  const random = (await request(app).get('/api/movies/random').expect(200)).body;
+  assert.ok(random.slug);
+  const byCode = (await request(app).get(`/api/movies?q=${movie.id}`).expect(200)).body;
+  assert.ok(byCode.items.some((m) => m.id === movie.id));
+  await request(app).put(`/api/movies/${movie.id}/list/later`).set(as(userToken)).expect(200);
+  await request(app).put(`/api/movies/${movie.id}/list/watched`).set(as(userToken)).expect(200);
+  await request(app).put(`/api/movies/${movie.id}/list/boshqa`).set(as(userToken)).expect(400);
+  assert.equal((await request(app).get('/api/me/later').set(as(userToken))).body.items.length, 1);
+  const detail = (await request(app).get(`/api/movies/${movie.slug}`).set(as(userToken))).body;
+  assert.deepEqual([detail.mine.later, detail.mine.watched, detail.ageRating], [true, true, 12]);
+
+  await request(app).post('/api/requests').send({ title: 'Yangi kino' }).expect(401);
+  const created = (await request(app).post('/api/requests').set(as(userToken)).send({ title: 'Yangi kino' }).expect(201)).body;
+  await request(app).get('/api/admin/requests').set(as(userToken)).expect(403);
+  await request(app).patch(`/api/admin/requests/${created.id}`).set(as(adminToken)).send({ status: 'added' }).expect(200);
+  assert.equal((await request(app).get('/api/requests/mine').set(as(userToken))).body.items[0].status, 'added');
+
+  const collections = (await request(app).get('/api/collections').expect(200)).body.items;
+  assert.equal(collections.find((c) => c.slug === 'blender').count, 7);
+  assert.equal((await request(app).get('/api/collections/family').expect(200)).body.items.length, 3);
+  await request(app).post('/api/admin/collections').set(as(userToken)).send({ uz: 'aa', ru: 'bb', en: 'cc' }).expect(403);
+  await request(app).get('/api/movies/recent-comments').expect(200);
+  assert.ok((await request(app).get('/api/movies/home').expect(200)).body.top.length);
 });

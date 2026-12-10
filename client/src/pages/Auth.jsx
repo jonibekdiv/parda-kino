@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
+import TelegramLogin from '../components/TelegramLogin.jsx';
 import { useAuth } from '../auth.jsx';
 import { useUi, useSeo } from '../ui.jsx';
 
@@ -52,6 +53,7 @@ export function Login() {
   if (user) return <Navigate to={from} replace />;
   return (
     <Form title={t('login')} submit={t('login')} onSubmit={login} fields={[['email', 'a.email', 'email', { autoComplete: 'email' }], ['password', 'a.password', 'password', { autoComplete: 'current-password' }]]}>
+      <TelegramLogin />
       <p><Link to="/forgot-password">{t('a.forgot')}</Link></p>
       <p><Link to="/register" state={{ from }}>{t('register')}</Link></p>
     </Form>
@@ -79,6 +81,7 @@ export function Register() {
           throw e;
         }
       }}>
+      <TelegramLogin />
       <p><Link to="/login">{t('login')}</Link></p>
     </Form>
   );

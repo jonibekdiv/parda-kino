@@ -9,7 +9,7 @@ import MovieCard from '../components/MovieCard.jsx';
 import { Query, Empty } from '../components/States.jsx';
 import { DevLink } from './Auth.jsx';
 
-const TABS = [['', 'u.edit'], ['security', 'u.security'], ['favorites', 'nav.favorites'], ['continue', 'u.continue'], ['history', 'u.history'], ['ratings', 'u.ratings'], ['comments', 'u.comments'], ['downloads', 'u.downloads']];
+const TABS = [['', 'u.edit'], ['security', 'u.security'], ['favorites', 'nav.favorites'], ['later', 'u.later'], ['watched', 'u.watched'],['continue', 'u.continue'], ['history', 'u.history'], ['ratings', 'u.ratings'], ['comments', 'u.comments'], ['downloads', 'u.downloads']];
 
 function useSubmit() {
   const { t, errorText } = useUi();

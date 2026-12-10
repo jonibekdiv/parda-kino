@@ -64,6 +64,24 @@ post /admin/channels Telegram admin {chatId,title,inviteUrl} Kanal qo'shish
 patch /admin/channels/{id} Telegram admin {isActive} Yoqish/o'chirish
 delete /admin/channels/{id} Telegram admin - Kanalni o'chirish
 get /admin/downloads Telegram admin - Yuklab olishlar tarixi
+get /movies/random Kinolar - - Tasodifiy kino
+get /movies/recent-comments Izohlar - - So'nggi izohlar
+put /movies/{id}/list/{list} Ro'yxatlar user - Keyinroq (later) yoki ko'rdim (watched)
+delete /movies/{id}/list/{list} Ro'yxatlar user - Ro'yxatdan olib tashlash
+get /me/later Ro'yxatlar user - Keyinroq ko'riladiganlar
+get /me/watched Ro'yxatlar user - Ko'rilganlar
+get /requests/mine Buyurtmalar user - Mening buyurtmalarim
+post /requests Buyurtmalar user {title,note} Kino buyurtma qilish
+get /admin/requests Buyurtmalar admin - Barcha buyurtmalar
+patch /admin/requests/{id} Buyurtmalar admin {status} Buyurtma holati
+get /collections To'plamlar - - To'plamlar
+get /collections/{slug} To'plamlar - - To'plam kinolari
+post /admin/collections To'plamlar admin {uz,ru,en} To'plam yaratish
+put /admin/collections/{id}/movies/{movieId} To'plamlar admin - Kino qo'shish
+delete /admin/collections/{id}/movies/{movieId} To'plamlar admin - Kinoni olib tashlash
+delete /admin/collections/{id} To'plamlar admin - To'plamni o'chirish
+post /auth/telegram/start Auth - - Telegram orqali kirishni boshlash
+post /auth/telegram/check Auth - {code} Tasdiqlanganini tekshirish
 post /admin/announcements Admin admin {title,body} E'lon yuborish
 `;
 

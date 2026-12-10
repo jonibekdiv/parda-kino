@@ -20,6 +20,7 @@ export default function MovieCard({ movie, note }) {
       <div className="card-art">
         <Poster movie={movie} />
         {isNew && <span className="card-badge">{t('badge.new')}</span>}
+        {movie.ageRating > 0 && <span className={movie.ageRating >= 18 ? 'age adult' : 'age'}>{movie.ageRating}+</span>}
         {rating ? <span className="card-rating">★ {rating.toFixed(1)}</span> : null}
         {progress > 0 && <span className="progress"><i style={{ width: `${progress}%` }} /></span>}
       </div>

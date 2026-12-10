@@ -58,6 +58,7 @@ const movieSchema = z.object({
   descriptionRu: z.string().trim().max(5000).default(''),
   descriptionEn: z.string().trim().max(5000).default(''),
   imdbRating: z.number().min(0).max(10).nullish(),
+  ageRating: z.union([z.literal(0), z.literal(6), z.literal(12), z.literal(16), z.literal(18)]).default(0),
   posterUrl: safeUrl.default(''),
   backdropUrl: safeUrl.default(''),
   trailerUrl: safeUrl.default(''),
@@ -76,7 +77,7 @@ const columns = (d) => ({
   duration_min: d.durationMin, director: d.director, actors: d.actors, description_uz: d.descriptionUz, description_ru: d.descriptionRu,
   description_en: d.descriptionEn, imdb_rating: d.imdbRating ?? null, poster_url: d.posterUrl || null, backdrop_url: d.backdropUrl || null,
   trailer_url: d.trailerUrl || null, download_url: d.downloadUrl || null, telegram_file_id: d.telegramFileId || null,
-  license_note: d.licenseNote, is_hidden: d.isHidden, is_recommended: d.isRecommended,
+  license_note: d.licenseNote, is_hidden: d.isHidden, is_recommended: d.isRecommended, age_rating: d.ageRating,
 });
 
 async function saveRelations(q, id, d) {

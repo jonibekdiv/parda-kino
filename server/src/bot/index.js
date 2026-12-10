@@ -5,6 +5,7 @@ import { query, rows, one } from '../db/index.js';
 import { consumeToken } from '../lib/auth.js';
 import { listMovies } from '../services/movies.js';
 import { registerAdmin, isBotAdmin } from './admin.js';
+import { loginPending, matchNumber, confirmTelegramLogin } from '../services/community.js';
 import { findMovie, unsubscribedChannels, deliverMovie, movieText, siteUrl, linkVideo, addMovieFromTelegram } from './service.js';
 
 const HELP = `Parda boti buyruqlari:
@@ -80,6 +81,14 @@ export function createBot(token = config.botToken) {
       await sendCard(ctx, id);
       return requestMovie(ctx, id);
     }
+    if (payload.startsWith('login_')) {
+      const code = payload.slice(6);
+      if (!/^[a-f0-9]{48}$/.test(code) || !(await loginPending(code))) return ctx.reply('Kirish havolasi eskirgan. Saytda qaytadan "Telegram orqali kirish" ni bosing.');
+      return ctx.reply(
+        `🔐 Saytga kirish so'rovi\n\nSaytda ko'rinayotgan raqam: ${matchNumber(code)}\n\nFaqat o'zingiz hozirgina saytda tugmani bosgan bo'lsangiz va raqam mos kelsa tasdiqlang. Havolani sizga boshqa odam yuborgan bo'lsa, tasdiqlamang.`,
+        Markup.inlineKeyboard([Markup.button.callback('✅ Ha, kirishni tasdiqlayman', `login:${code}`)]),
+      );
+    }
     if (payload.startsWith('link_')) {
       const userId = await consumeToken(payload.slice(5), 'tglink');
       if (!userId) return ctx.reply('Bog\'lash havolasi eskirgan. Saytdagi profildan yangisini oling.');
@@ -122,7 +131,11 @@ export function createBot(token = config.botToken) {
     await ctx.answerCbQuery().catch(() => {});
     return handler(ctx, ctx.match[1]);
   });
-  callback(/^m:(\d{1,9})$/, (ctx, id) => sendCard(ctx, Number(id)));
+  callback(/^login:([a-f0-9]{48})$/, async (ctx, code) => {
+    const user = await confirmTelegramLogin(code, ctx.from);
+    return ctx.editMessageText(user ? '✅ Tasdiqlandi. Saytga qayting, hisobingiz ochiladi.' : 'Kirish so\'rovi eskirgan. Saytda qaytadan urinib ko\'ring.');
+  });
+  callback(/^m:(\d{1,9})$/,(ctx, id) => sendCard(ctx, Number(id)));
   callback(/^d:(\d{1,9})$/, (ctx, id) => requestMovie(ctx, Number(id)));
   callback(/^g:([a-z0-9-]{1,60})$/, (ctx, slug) => sendList(ctx, 'Shu janrdagi kinolar:', { genre: slug }));
 

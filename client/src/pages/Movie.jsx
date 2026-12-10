@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, get } from '../api.js';
 import { useAuth } from '../auth.jsx';
@@ -36,6 +36,19 @@ export default function Movie() {
     if (movie?.id && window.location.hash === '#watch') document.getElementById('watch')?.scrollIntoView();
   }, [movie?.id]);
 
+  const [adult, setAdult] = useState(() => sessionStorage.getItem('adult') === '1');
+  const [copied, setCopied] = useState(false);
+  const share = async () => {
+    const url = window.location.origin + window.location.pathname;
+    try {
+      if (navigator.share) await navigator.share({ title: movie.title, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+      }
+    } catch { /* foydalanuvchi bekor qildi */ }
+  };
+
   if (query.isPending) return <Loading />;
   if (query.error?.response?.status === 404) return <NotFound />;
   if (query.isError) return <ErrorState error={query.error} retry={query.refetch} />;
@@ -53,10 +66,18 @@ export default function Movie() {
 
   return (
     <article className="page movie">
+      {movie.backdropUrl && <div className="movie-backdrop" style={{ backgroundImage: `url("${encodeURI(movie.backdropUrl)}")` }} aria-hidden="true" />}
       <div className="movie-top">
         <Poster movie={movie} eager />
         <div>
           <h1>{movie.title}</h1>
+          <div className="score-row">
+            {movie.ageRating > 0 && <span className={movie.ageRating >= 18 ? 'pill adult' : 'pill'}>{movie.ageRating}+</span>}
+            {movie.ratingCount > 0 && <span className="score"><b>★ {movie.ratingAvg.toFixed(1)}</b><small>{movie.ratingCount} {t('m.yourRating').toLowerCase()}</small></span>}
+            {movie.imdbRating && <span className="score"><b>{movie.imdbRating}</b><small>IMDb</small></span>}
+            <span className="score"><b>👁 {movie.views}</b><small>{t('m.views')}</small></span>
+            {movie.genres.map((g) => <Link key={g.id} className="pill" to={`/movies?genre=${g.slug}`}>{genreName(g)}</Link>)}
+          </div>
           <p className="lead">{description(movie)}</p>
           <dl className="facts">{facts.filter(([, v]) => v || v === 0).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
           <div className="actions">
@@ -67,6 +88,13 @@ export default function Movie() {
             <button className="btn" onClick={toggleFavorite} disabled={act.isPending} aria-pressed={!!movie.mine?.favorite}>
               {movie.mine?.favorite ? `♥ ${t('m.removeFav')}` : `♡ ${t('m.addFav')}`} <span className="badge">{movie.favoritesCount}</span>
             </button>
+            {[['later', '🕒'], ['watched', '✓']].map(([list, icon]) => (
+              <button key={list} className={movie.mine?.[list] ? 'btn chosen' : 'btn'} disabled={act.isPending} aria-pressed={!!movie.mine?.[list]}
+                onClick={() => (user ? act.mutate(() => api[movie.mine?.[list] ? 'delete' : 'put'](`/movies/${movie.id}/list/${list}`)) : needLogin())}>
+                {icon} {t(`m.${list}`)}
+              </button>
+            ))}
+            <button className="btn" onClick={share}>↗ {t(copied ? 'copied' : 'share')}</button>
           </div>
           {!movie.telegramUrl && <p className="muted">{t('m.noTelegram')}</p>}
           <fieldset className="stars" disabled={act.isPending}>
@@ -78,7 +106,13 @@ export default function Movie() {
       </div>
 
       <section className="section" id="watch">
-        {movie.sources.length ? <Player key={movie.id} movie={movie} /> : <p className="state">{t('m.noVideo')}</p>}
+        {movie.ageRating >= 18 && !adult ? (
+          <div className="age-gate">
+            <b>18+</b>
+            <p>{t('m.adult')}</p>
+            <button className="btn primary" onClick={() => { sessionStorage.setItem('adult', '1'); setAdult(true); }}>{t('m.adultOk')}</button>
+          </div>
+        ) : movie.sources.length ? <Player key={movie.id} movie={movie} /> : <p className="state">{t('m.noVideo')}</p>}
         {movie.licenseNote && <p className="muted"><small>{movie.licenseNote}</small></p>}
       </section>
 

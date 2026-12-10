@@ -13,6 +13,9 @@ Ochiq litsenziyali filmlarni tomosha qilish, baholash va Telegram bot orqali oli
 - Admin panel: statistika, kinolar, janrlar, foydalanuvchilar, izohlar, shikoyatlar, bot, e'lonlar
 - Telegram bot: qidiruv, majburiy obuna, kinoni yuborish, yuklab olish tarixi
 - Uch til (uz/ru/en; admin panel o'zbekcha), dark/light, moslashuvchan dizayn
+- Jonli qidiruv (`/`), kino kodi, tasodifiy kino, TOP 10, to'plamlar, yosh chegarasi
+- "Keyinroq ko'raman" va "Ko'rdim" ro'yxatlari, kino buyurtma qilish
+- Telegram orqali kirish, telefonga ilova qilib o'rnatish (PWA)
 - SEO: title/description/Open Graph/canonical, `sitemap.xml`, `robots.txt`
 
 ## Texnologiyalar

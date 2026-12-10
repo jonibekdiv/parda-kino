@@ -208,3 +208,52 @@ ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE channels ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bot_users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE files ENABLE ROW LEVEL SECURITY;
+
+-- yosh chegarasi (0, 6, 12, 16, 18)
+ALTER TABLE movies ADD COLUMN IF NOT EXISTS age_rating INT NOT NULL DEFAULT 0;
+
+-- "Keyinroq ko'raman" va "Ko'rdim" ro'yxatlari
+CREATE TABLE IF NOT EXISTS user_lists (
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  movie_id INT NOT NULL REFERENCES movies(id) ON DELETE CASCADE,
+  list TEXT NOT NULL CHECK (list IN ('later','watched')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, movie_id, list)
+);
+
+-- kino buyurtmalari
+CREATE TABLE IF NOT EXISTS requests (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','added','rejected')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS collections (
+  id SERIAL PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE,
+  name_uz TEXT NOT NULL,
+  name_ru TEXT NOT NULL,
+  name_en TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS collection_movies (
+  collection_id INT NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+  movie_id INT NOT NULL REFERENCES movies(id) ON DELETE CASCADE,
+  PRIMARY KEY (collection_id, movie_id)
+);
+
+-- Telegram orqali kirish: bir martalik kod (faqat hash)
+CREATE TABLE IF NOT EXISTS tg_logins (
+  code_hash TEXT PRIMARY KEY,
+  user_id INT REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL
+);
+
+ALTER TABLE user_lists ENABLE ROW LEVEL SECURITY;
+ALTER TABLE requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE collections ENABLE ROW LEVEL SECURITY;
+ALTER TABLE collection_movies ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tg_logins ENABLE ROW LEVEL SECURITY;

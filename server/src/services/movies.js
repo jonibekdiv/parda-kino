@@ -3,7 +3,7 @@ import { rows, one } from '../db/index.js';
 
 export const CARD = `
   m.id, m.slug, m.title, m.original_title AS "originalTitle", m.year, m.country, m.languages, m.is_translated AS "isTranslated",
-  m.duration_min AS "durationMin", m.imdb_rating::float AS "imdbRating", m.rating_avg::float AS "ratingAvg", m.rating_count AS "ratingCount",
+  m.age_rating AS "ageRating", m.duration_min AS "durationMin",m.imdb_rating::float AS "imdbRating", m.rating_avg::float AS "ratingAvg", m.rating_count AS "ratingCount",
   m.poster_url AS "posterUrl", m.backdrop_url AS "backdropUrl", m.views, m.downloads, m.is_hidden AS "isHidden", m.created_at AS "createdAt",
   m.description_uz AS "descriptionUz", m.description_ru AS "descriptionRu", m.description_en AS "descriptionEn",
   COALESCE((SELECT json_agg(json_build_object('id', g.id, 'slug', g.slug, 'uz', g.name_uz, 'ru', g.name_ru, 'en', g.name_en) ORDER BY g.id)
@@ -30,7 +30,16 @@ export async function listMovies(f = {}, { includeHidden = false } = {}) {
     where.push(sql.replaceAll('?', `$${params.length}`));
   };
   if (!includeHidden) where.push('NOT m.is_hidden');
-  if (f.q) add('(m.title ILIKE ? OR m.original_title ILIKE ?)', `%${f.q.replace(/[\\%_]/g, '\\$&')}%`);
+  if (f.q) {
+    params.push(`%${f.q.replace(/[\\%_]/g, '\\$&')}%`);
+    let match = `m.title ILIKE $${params.length} OR m.original_title ILIKE $${params.length}`;
+    // faqat raqam yozilsa, kino kodi bo'yicha ham qidiriladi
+    if (/^\d{1,9}$/.test(f.q)) {
+      params.push(Number(f.q));
+      match += ` OR m.id = $${params.length}`;
+    }
+    where.push(`(${match})`);
+  }
   if (f.genre) add('EXISTS (SELECT 1 FROM movie_genres mg JOIN genres g ON g.id = mg.genre_id WHERE mg.movie_id = m.id AND g.slug = ?)', f.genre);
   if (f.year) add('m.year = ?', f.year);
   if (f.country) add('m.country = ?', f.country);

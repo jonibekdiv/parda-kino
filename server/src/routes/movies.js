@@ -28,10 +28,24 @@ movies.get('/', async (req, res) => res.json(await listMovies(parse(listQuery, r
 movies.get('/home', async (req, res) => {
   const sections = {
     trending: { sort: 'trending' }, newest: { sort: 'newest' }, popular: { sort: 'popular' }, mostViewed: { sort: 'views' },
-    recommended: { recommended: true }, uzbek: { language: 'uz' }, russian: { language: 'ru' }, translated: { translated: true }, added: { sort: 'added' },
+    top: { sort: 'views', limit: 10 }, recommended: { recommended: true },uzbek: { language: 'uz' }, russian: { language: 'ru' }, translated: { translated: true }, added: { sort: 'added' },
   };
   const entries = await Promise.all(Object.entries(sections).map(async ([key, f]) => [key, (await listMovies({ ...f, limit: 12 })).items]));
   res.json(Object.fromEntries(entries));
+});
+
+movies.get('/random', async (req, res) => {
+  const movie = await one('SELECT slug FROM movies WHERE NOT is_hidden AND slug <> $1 ORDER BY random() LIMIT 1', [String(req.query.not || '')]);
+  if (!movie) throw new HttpError(404, 'Kino topilmadi', 'NOT_FOUND');
+  res.set('Cache-Control', 'no-store').json(movie);
+});
+
+movies.get('/recent-comments', async (req, res) => {
+  res.json({ items: await rows(
+    `SELECT c.id, left(c.body, 140) AS body, c.created_at AS "createdAt", u.first_name AS author, u.avatar_url AS "avatarUrl", m.title, m.slug
+     FROM comments c JOIN users u ON u.id=c.user_id JOIN movies m ON m.id=c.movie_id
+     WHERE NOT c.is_hidden AND NOT m.is_hidden ORDER BY c.created_at DESC LIMIT 6`,
+  ) });
 });
 
 movies.get('/filters', async (req, res) => {
@@ -67,6 +81,8 @@ movies.get('/:slug', optionalAuth, async (req, res) => {
   if (req.user) {
     mine = await one(
       `SELECT EXISTS(SELECT 1 FROM favorites WHERE user_id=$1 AND movie_id=$2) AS favorite,
+        EXISTS(SELECT 1 FROM user_lists WHERE user_id=$1 AND movie_id=$2 AND list='later') AS later,
+        EXISTS(SELECT 1 FROM user_lists WHERE user_id=$1 AND movie_id=$2 AND list='watched') AS watched,
         (SELECT score FROM ratings WHERE user_id=$1 AND movie_id=$2) AS rating,
         (SELECT position_sec FROM watch_progress WHERE user_id=$1 AND movie_id=$2) AS position`,
       [req.user.id, movie.id],
@@ -108,7 +124,20 @@ movies.delete('/:id/favorite', requireAuth, async (req, res) => {
   res.json({ favorite: false });
 });
 
-const ratingResult = (id) => one('SELECT rating_avg::float AS "ratingAvg", rating_count AS "ratingCount" FROM movies WHERE id=$1', [id]);
+const listName = (value) => parse(z.enum(['later', 'watched']), value);
+
+movies.put('/:id/list/:list', requireAuth, async (req, res) => {
+  const movie = await visibleMovie(req.params.id, req.user);
+  await query('INSERT INTO user_lists (user_id, movie_id, list) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING', [req.user.id, movie.id, listName(req.params.list)]);
+  res.json({ ok: true });
+});
+
+movies.delete('/:id/list/:list', requireAuth, async (req, res) => {
+  await query('DELETE FROM user_lists WHERE user_id=$1 AND movie_id=$2 AND list=$3', [req.user.id, idParam(req.params.id), listName(req.params.list)]);
+  res.json({ ok: true });
+});
+
+const ratingResult =(id) => one('SELECT rating_avg::float AS "ratingAvg", rating_count AS "ratingCount" FROM movies WHERE id=$1', [id]);
 
 movies.put('/:id/rating', requireAuth, requireVerified, async (req, res) => {
   const movie = await visibleMovie(req.params.id, req.user);

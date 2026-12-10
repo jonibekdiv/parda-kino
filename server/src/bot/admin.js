@@ -4,6 +4,7 @@ import { config } from '../config.js';
 import { query, rows, one } from '../db/index.js';
 import { listMovies } from '../services/movies.js';
 import { siteUrl } from './service.js';
+import { setRequestStatus } from '../services/community.js';
 
 export const isBotAdmin = async (telegramId) => config.adminTelegramIds.includes(String(telegramId))
   || !!(await one("SELECT 1 FROM users WHERE telegram_id=$1 AND role='admin' AND NOT is_blocked", [telegramId]));
@@ -16,7 +17,7 @@ async function homeView() {
     (SELECT count(*)::int FROM users) AS users, (SELECT count(*)::int FROM bot_users) AS bot,
     (SELECT count(*)::int FROM movies) AS movies, (SELECT count(*)::int FROM downloads) AS downloads,
     (SELECT count(*)::int FROM reports WHERE status='open') AS reports`);
-  const keyboard = [[button('🎬 Kinolar', 'a:list:1'), button('📢 Kanallar', 'a:channels')], [button('➕ Kino qo\'shish', 'a:add'), button('📣 E\'lon', 'a:notice')]];
+  const keyboard = [[button('🎬 Kinolar', 'a:list:1'), button('📢 Kanallar', 'a:channels')], [button('➕ Kino qo\'shish', 'a:add'), button('📣 E\'lon', 'a:notice')], [button('📝 Buyurtmalar', 'a:requests')]];
   const url = siteUrl('/admin');
   if (url) keyboard.push([Markup.button.url('🌐 Saytdagi to\'liq panel', url)]);
   return [`🛠 Boshqaruv paneli\n\n👤 Sayt foydalanuvchilari: ${s.users}\n🤖 Bot foydalanuvchilari: ${s.bot}\n🎬 Kinolar: ${s.movies}\n📥 Yuklab olishlar: ${s.downloads}\n🚩 Ochiq shikoyatlar: ${s.reports}`, keyboard];
@@ -45,6 +46,13 @@ async function channelsView() {
   return [`Majburiy obuna kanallari: ${channels.length}\n\nQo'shish:\n/addchannel @kanal_nomi\n\nAvval botni kanalga administrator qiling.`, [...keyboard, back]];
 }
 
+async function requestsView() {
+  const items = await rows("SELECT id, title FROM requests WHERE status='new' ORDER BY created_at LIMIT 8");
+  const keyboard = items.map((r) => [button(`✅ ${r.title.slice(0, 40)}`, `a:reqadd:${r.id}`), button('✖', `a:reqno:${r.id}`)]);
+  const text = items.length ? 'Yangi kino buyurtmalari.\n✅ - qo\'shildi, ✖ - rad etish (muallifga xabar boradi):' : 'Yangi buyurtma yo\'q.';
+  return [text, [...keyboard, back]];
+}
+
 const STATIC = {
   add: 'Yangi kino qo\'shish: videoni shu izoh bilan yuboring:\n\nKino nomi | 2024\nTavsif (ixtiyoriy)',
   notice: 'Barcha foydalanuvchilarga e\'lon yuborish:\n\n/elon E\'lon matni',
@@ -67,6 +75,15 @@ export function registerAdmin(bot) {
   bot.action('a:home', guard(async (ctx) => show(ctx, await homeView())));
   bot.action('a:channels', guard(async (ctx) => show(ctx, await channelsView())));
   bot.action(/^a:(add|notice)$/, guard((ctx) => show(ctx, [STATIC[ctx.match[1]], [back]])));
+  bot.action('a:requests', guard(async (ctx) => show(ctx, await requestsView())));
+  action('reqadd', async (id) => {
+    await setRequestStatus(id, 'added');
+    return requestsView();
+  });
+  action('reqno', async (id) => {
+    await setRequestStatus(id, 'rejected');
+    return requestsView();
+  });
   action('list', listView);
   action('movie', movieView);
   action('toggle', async (id) => {

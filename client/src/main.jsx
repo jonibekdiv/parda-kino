@@ -6,6 +6,12 @@ import { UiProvider } from './ui.jsx';
 import { AuthProvider } from './auth.jsx';
 import App from './App.jsx';
 import './styles.css';
+import './extra.css';
+
+// ilova qilib o'rnatish uchun service worker (faqat tayyor build'da)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30000, refetchOnWindowFocus: false, retry: (count, error) => !(error.response?.status < 500) && count < 2 } },

@@ -9,7 +9,7 @@ import { PagedList, useAction } from './shared.jsx';
 const BLANK = {
   title: '', originalTitle: '', year: new Date().getFullYear(), country: '', languages: [], isTranslated: false, durationMin: 0, director: '', actors: '',
   descriptionUz: '', descriptionRu: '', descriptionEn: '', imdbRating: '', posterUrl: '', backdropUrl: '', trailerUrl: '', downloadUrl: '', telegramFileId: '',
-  licenseNote: '', isHidden: false, isRecommended: false, genreIds: [], sources: [], subtitles: [],
+  ageRating: 0, licenseNote: '', isHidden: false,isRecommended: false, genreIds: [], sources: [], subtitles: [],
 };
 
 const toForm = (m) => ({
@@ -18,7 +18,7 @@ const toForm = (m) => ({
 });
 
 const toBody = (f) => ({
-  ...f, year: Number(f.year), durationMin: Number(f.durationMin), imdbRating: f.imdbRating === '' ? null : Number(f.imdbRating),
+  ...f, ageRating: Number(f.ageRating), year: Number(f.year),durationMin: Number(f.durationMin), imdbRating: f.imdbRating === '' ? null : Number(f.imdbRating),
   actors: f.actors.split(',').map((a) => a.trim()).filter(Boolean),
 });
 
@@ -86,6 +86,7 @@ function MovieForm({ id, initial, onClose }) {
       {input('country', 'Davlati')}
       {input('durationMin', 'Davomiyligi (daqiqa)', { type: 'number', min: 0 })}
       {input('director', 'Rejissyor')}
+      <label>Yosh chegarasi<select value={form.ageRating} onChange={(e) => set('ageRating', Number(e.target.value))}>{[0, 6, 12, 16, 18].map((a) => <option key={a} value={a}>{a ? `${a}+` : 'Cheklovsiz'}</option>)}</select></label>
       {input('actors', 'Aktyorlar (vergul bilan)')}
       {input('imdbRating', 'IMDb reytingi', { type: 'number', min: 0, max: 10, step: 0.1 })}
       <div className="wide"><p>Janrlar</p><div className="checks">{filters.data?.genres.map((g) => <label key={g.id}><input type="checkbox" checked={form.genreIds.includes(g.id)} onChange={() => toggle('genreIds', g.id)} />{g.uz}</label>)}</div></div>

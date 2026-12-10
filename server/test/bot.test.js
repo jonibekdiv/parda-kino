@@ -136,3 +136,24 @@ test('/admin paneli faqat adminga ochiladi, kinoni yashiradi', async () => {
   assert.match(texts[0], /faqat adminlar/);
   assert.ok(texts.some((t) => t.includes('Boshqaruv paneli')));
 });
+
+test('Telegram orqali kirish: tasdiqlanmaguncha sessiya berilmaydi, kod bir martalik', async () => {
+  const { config } = await import('../src/config.js');
+  config.botUsername = 'test_bot';
+  const { confirmTelegramLogin, matchNumber } = await import('../src/services/community.js');
+  const server = createApp().listen(0);
+  const post = async (path, body) => (await fetch(`http://127.0.0.1:${server.address().port}/api/auth/telegram/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
+  try {
+    const { code, number } = await post('start', {});
+    assert.equal(number, matchNumber(code));
+    assert.equal((await post('check', { code })).user, null);
+    assert.ok(await confirmTelegramLogin(code, { id: 999, first_name: 'Olim' }));
+    const session = await post('check', { code });
+    assert.equal(session.user.firstName, 'Olim');
+    assert.ok(session.accessToken);
+    assert.equal((await post('check', { code })).user, null);
+    assert.equal(await confirmTelegramLogin(code, { id: 999 }), null);
+  } finally {
+    server.close();
+  }
+});

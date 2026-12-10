@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import { Stories, Top10, Collections, RecentComments } from '../components/Showcase.jsx';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, get } from '../api.js';
@@ -105,6 +106,7 @@ export default function Home() {
           <>
             {data.added.length ? <Hero movies={(data.recommended.length ? data.recommended : data.added).slice(0, 6)} /> : <Empty text={t('u.empty')} />}
             <div className="page">
+              <Stories movies={data.added} />
               <form className="searchbar" role="search" onSubmit={(e) => { e.preventDefault(); navigate(`/movies?q=${encodeURIComponent(q)}`); }}>
                 <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} maxLength={100} />
                 <button className="btn primary">{t('find')}</button>
@@ -113,7 +115,14 @@ export default function Home() {
                 {filters.data?.genres.filter((g) => g.count).map((g) => <Link key={g.id} to={`/movies?genre=${g.slug}`}>{genreName(g)} <small>{g.count}</small></Link>)}
               </nav>
               {user && <Row title={t('home.continue')} items={resume.data?.items} />}
-              {SECTIONS.map(([key, params]) => <Row key={key} title={t(`home.${key}`)} items={data[key]} more={`/movies?${params}`} moreLabel={t('seeAll')} />)}
+              {SECTIONS.map(([key, params], i) => (
+                <Fragment key={key}>
+                  <Row title={t(`home.${key}`)} items={data[key]} more={`/movies?${params}`} moreLabel={t('seeAll')} />
+                  {i === 0 && <Top10 movies={data.top} />}
+                  {i === 3 && <Collections />}
+                </Fragment>
+              ))}
+              <RecentComments />
               <section className="section about-block">
                 <h2>{t('about.title')}</h2>
                 <p>{t('home.aboutText')}</p>
