@@ -52,7 +52,7 @@ if (fs.existsSync(config.clientDist)) {
       const m = await one('SELECT title, year, description_uz, description_en, poster_url FROM movies WHERE slug=$1 AND NOT is_hidden', [match[1]]);
       if (m) meta = { ...meta, title: `${m.title} (${m.year}) — Parda`, description: (m.description_uz || m.description_en).slice(0, 200), image: absolute(m.poster_url) };
       else status = 404;
-    } else if (!pages[req.path] && !/^\/(login|register|verify-email|forgot-password|reset-password|profile|favorites|notifications|admin)(\/|$)/.test(req.path)) {
+    } else if (!pages[req.path] && !/^\/(login|register|verify-email|forgot-password|reset-password|profile|favorites|notifications|admin|requests|collections)(\/|$)/.test(req.path)) {
       status = 404;
     }
     res.status(status).type('html').send(injectMeta(template, meta));
