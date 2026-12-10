@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import Search from './Search.jsx';
-import { Bell, Dices, Moon, Smartphone, Sun } from 'lucide-react';
+import { Bell, Dices, Heart, LogOut, Menu, Moon, Smartphone, Sun, X } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../auth.jsx';
 import { useUi } from '../ui.jsx';
@@ -58,46 +58,60 @@ export default function Layout({ children }) {
   return (
     <>
       <header className={over ? 'header over' : 'header'}>
-        <Link to="/" className="logo">Parda</Link>
-        <button className="btn ghost menu-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>{t('nav.menu')}</button>
+        <Link to="/" className="logo"><img src="/favicon.svg" alt="" width="34" height="34" />Parda</Link>
+        <button className="btn ghost icon menu-toggle" aria-expanded={open} aria-label={t('nav.menu')} onClick={() => setOpen(!open)}>
+          {open ? <X size={20} /> : <Menu size={20} />}
+        </button>
         <nav className={open ? 'nav open' : 'nav'}>
-          <NavLink to="/" end>{t('nav.home')}</NavLink>
-          <NavLink to="/movies" end>{t('nav.catalog')}</NavLink>
-          <Link to="/movies?genre=animation">{t('nav.cartoons')}</Link>
-          <NavLink to="/collections">{t('nav.collections')}</NavLink>
-          <NavLink to="/requests">{t('nav.requests')}</NavLink>
-          {user && <NavLink to="/favorites">{t('nav.favorites')}{count(favorites.data?.items.length)}</NavLink>}
-          {user?.role === 'admin' && <NavLink to="/admin">{t('nav.admin')}</NavLink>}
-          <span className="spacer" />
-          <Search />
-          <button type="button" className="btn ghost icon" onClick={random} aria-label={t('random')} title={t('random')}><Dices size={19} /></button>
-          {install && <button type="button" className="btn ghost" onClick={installApp}><Smartphone size={17} /> {t('install')}</button>}
-          <select aria-label={t('language')} value={lang} onChange={(e) => setLang(e.target.value)}>
-            {LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}
-          </select>
-          <button className="btn ghost icon" onClick={toggleTheme} aria-label={t('theme')} title={t('theme')}>{theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}</button>
-          {user ? (
-            <>
-              <NavLink to="/notifications" aria-label={t('nav.notifications')} title={t('nav.notifications')}><Bell size={19} />{count(notes.data?.unread)}</NavLink>
-              <NavLink to="/profile">{user.firstName}</NavLink>
-              <button className="btn ghost" onClick={logout}>{t('logout')}</button>
-            </>
-          ) : user === null && (
-            <>
-              <NavLink to="/login">{t('login')}</NavLink>
-              <Link to="/register" className="btn primary">{t('register')}</Link>
-            </>
-          )}
+          <div className="nav-links">
+            <NavLink to="/" end>{t('nav.home')}</NavLink>
+            <NavLink to="/movies" end>{t('nav.catalog')}</NavLink>
+            <Link to="/movies?genre=animation">{t('nav.cartoons')}</Link>
+            <NavLink to="/collections">{t('nav.collections')}</NavLink>
+            <NavLink to="/requests">{t('nav.requests')}</NavLink>
+            {user?.role === 'admin' && <NavLink to="/admin">{t('nav.admin')}</NavLink>}
+          </div>
+          <div className="nav-actions">
+            <Search />
+            <button type="button" className="icon-btn" onClick={random} aria-label={t('random')} title={t('random')}><Dices size={19} /></button>
+            {install && <button type="button" className="icon-btn" onClick={installApp} aria-label={t('install')} title={t('install')}><Smartphone size={19} /></button>}
+            {user && (
+              <>
+                <NavLink to="/favorites" className="icon-btn" aria-label={t('nav.favorites')} title={t('nav.favorites')}><Heart size={19} />{count(favorites.data?.items.length)}</NavLink>
+                <NavLink to="/notifications" className="icon-btn" aria-label={t('nav.notifications')} title={t('nav.notifications')}><Bell size={19} />{count(notes.data?.unread)}</NavLink>
+              </>
+            )}
+            <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={t('theme')} title={t('theme')}>{theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}</button>
+            <select aria-label={t('language')} value={lang} onChange={(e) => setLang(e.target.value)}>
+              {LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}
+            </select>
+            {user ? (
+              <>
+                <NavLink to="/profile" className="user-chip" title={t('nav.profile')}>
+                  <span className="avatar">{user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : user.firstName[0]}</span>
+                  <span className="user-name">{user.firstName}</span>
+                </NavLink>
+                <button type="button" className="icon-btn" onClick={logout} aria-label={t('logout')} title={t('logout')}><LogOut size={19} /></button>
+              </>
+            ) : user === null && (
+              <>
+                <NavLink to="/login" className="login-link">{t('login')}</NavLink>
+                <Link to="/register" className="btn primary">{t('register')}</Link>
+              </>
+            )}
+          </div>
         </nav>
       </header>
       <main><div key={pathname} className="route">{children}</div></main>
       <footer className="footer">
         <div>
-          <strong className="logo">Parda</strong>
+          <strong className="logo"><img src="/favicon.svg" alt="" width="34" height="34" />Parda</strong>
           <p>{t('home.aboutText')}</p>
         </div>
         <nav>
           <Link to="/movies">{t('nav.catalog')}</Link>
+          <Link to="/collections">{t('nav.collections')}</Link>
+          <Link to="/requests">{t('nav.requests')}</Link>
           <Link to="/about">{t('nav.about')}</Link>
           <a href="/sitemap.xml">Sitemap</a>
         </nav>

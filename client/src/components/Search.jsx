@@ -37,7 +37,7 @@ export default function Search() {
   const items = q ? results.data?.items ?? [] : [];
   return (
     <>
-      <button type="button" className="btn ghost icon" onClick={() => setOpen(true)} aria-label={t('search')} title={`${t('search')} ( / )`}><SearchIcon size={19} /></button>
+      <button type="button" className="icon-btn" onClick={() => setOpen(true)} aria-label={t('search')} title={`${t('search')} ( / )`}><SearchIcon size={19} /></button>
       {open && createPortal(
         <div className="search-overlay" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
           <div className="search-box" role="dialog" aria-modal="true" aria-label={t('search')}>
