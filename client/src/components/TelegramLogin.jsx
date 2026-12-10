@@ -1,5 +1,6 @@
 // Telegram orqali kirish: kod olinadi, botda tasdiqlanadi, sayt natijani so'rab turadi
 import { useEffect, useState } from 'react';
+import { Send } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useUi } from '../ui.jsx';
@@ -43,10 +44,10 @@ export default function TelegramLogin() {
       {login ? (
         <>
           <p>{t('tg.number')} <b className="tg-number">{login.number}</b></p>
-          <a className="btn telegram" href={login.url} target="_blank" rel="noreferrer">✈ {t('tg.open')}</a>
+          <a className="btn telegram" href={login.url} target="_blank" rel="noreferrer"><Send size={17} /> {t('tg.open')}</a>
           <p className="muted" role="status">{t('tg.waiting')}</p>
         </>
-      ) : <button type="button" className="btn telegram" onClick={begin}>✈ {t('tg.login')}</button>}
+      ) : <button type="button" className="btn telegram" onClick={begin}><Send size={17} /> {t('tg.login')}</button>}
       {message && <p className="error" role="alert">{message}</p>}
     </div>
   );

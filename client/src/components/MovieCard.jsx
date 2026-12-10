@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useUi } from '../ui.jsx';
 
@@ -21,7 +22,7 @@ export default function MovieCard({ movie, note }) {
         <Poster movie={movie} />
         {isNew && <span className="card-badge">{t('badge.new')}</span>}
         {movie.ageRating > 0 && <span className={movie.ageRating >= 18 ? 'age adult' : 'age'}>{movie.ageRating}+</span>}
-        {rating ? <span className="card-rating">★ {rating.toFixed(1)}</span> : null}
+        {rating ? <span className="card-rating"><Star size={13} fill="currentColor" /> {rating.toFixed(1)}</span> : null}
         {progress > 0 && <span className="progress"><i style={{ width: `${progress}%` }} /></span>}
       </div>
       <h3>{movie.title}</h3>
@@ -40,9 +41,9 @@ export function Row({ title, items, more, moreLabel }) {
       <div className="section-head">
         <h2>{title}</h2>
         <div className="row-tools">
-          {more && <Link to={more}>{moreLabel} ›</Link>}
-          <button type="button" onClick={() => scroll(-1)} aria-label={t('prev')}>‹</button>
-          <button type="button" onClick={() => scroll(1)} aria-label={t('next')}>›</button>
+          {more && <Link to={more}>{moreLabel} <ChevronRight size={15} /></Link>}
+          <button type="button" onClick={() => scroll(-1)} aria-label={t('prev')}><ChevronLeft size={19} /></button>
+          <button type="button" onClick={() => scroll(1)} aria-label={t('next')}><ChevronRight size={19} /></button>
         </div>
       </div>
       <div className="row" ref={track}>{items.map((m) => <MovieCard key={m.id} movie={m} />)}</div>

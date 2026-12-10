@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Check, Clock, Eye, Heart, Play, Send, Share2, Star } from 'lucide-react';
 import { api, get } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useUi, useSeo } from '../ui.jsx';
@@ -61,7 +62,7 @@ export default function Movie() {
     [t('m.code'), movie.id], [t('m.original'), movie.originalTitle], [t('cat.year'), movie.year], [t('cat.country'), movie.country],
     [t('cat.genre'), movie.genres.map(genreName).join(', ')], [t('m.duration'), movie.durationMin && `${movie.durationMin} ${t('m.min')}`],
     [t('m.director'), movie.director], [t('m.actors'), movie.actors.join(', ')], [t('language'), movie.languages.map((l) => t(`lang.${l}`)).join(', ')],
-    ['IMDb', movie.imdbRating], [t('m.rating'), movie.ratingCount ? `★ ${movie.ratingAvg.toFixed(1)} / 10 (${movie.ratingCount})` : '—'], [t('m.views'), movie.views],
+    ['IMDb', movie.imdbRating], [t('m.rating'), movie.ratingCount ? `${movie.ratingAvg.toFixed(1)} / 10 (${movie.ratingCount})` : '—'], [t('m.views'), movie.views],
   ];
 
   return (
@@ -73,28 +74,28 @@ export default function Movie() {
           <h1>{movie.title}</h1>
           <div className="score-row">
             {movie.ageRating > 0 && <span className={movie.ageRating >= 18 ? 'pill adult' : 'pill'}>{movie.ageRating}+</span>}
-            {movie.ratingCount > 0 && <span className="score"><b>★ {movie.ratingAvg.toFixed(1)}</b><small>{movie.ratingCount} {t('m.yourRating').toLowerCase()}</small></span>}
+            {movie.ratingCount > 0 && <span className="score"><b><Star size={16} fill="currentColor" /> {movie.ratingAvg.toFixed(1)}</b><small>{movie.ratingCount} {t('m.yourRating').toLowerCase()}</small></span>}
             {movie.imdbRating && <span className="score"><b>{movie.imdbRating}</b><small>IMDb</small></span>}
-            <span className="score"><b>👁 {movie.views}</b><small>{t('m.views')}</small></span>
+            <span className="score"><b><Eye size={17} /> {movie.views}</b><small>{t('m.views')}</small></span>
             {movie.genres.map((g) => <Link key={g.id} className="pill" to={`/movies?genre=${g.slug}`}>{genreName(g)}</Link>)}
           </div>
           <p className="lead">{description(movie)}</p>
           <dl className="facts">{facts.filter(([, v]) => v || v === 0).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
           <div className="actions">
-            {movie.sources.length > 0 && <a className="btn primary" href="#watch">▶ {t('home.watch')}</a>}
+            {movie.sources.length > 0 && <a className="btn primary" href="#watch"><Play size={17} fill="currentColor" /> {t('home.watch')}</a>}
             {movie.telegramUrl
-              ? <a className="btn telegram" href={movie.telegramUrl} target="_blank" rel="noreferrer">✈ {t('m.telegram')}</a>
-              : <button className="btn" disabled title={t('m.noTelegram')}>✈ {t('m.telegram')}</button>}
+              ? <a className="btn telegram" href={movie.telegramUrl} target="_blank" rel="noreferrer"><Send size={17} /> {t('m.telegram')}</a>
+              : <button className="btn" disabled title={t('m.noTelegram')}><Send size={17} /> {t('m.telegram')}</button>}
             <button className="btn" onClick={toggleFavorite} disabled={act.isPending} aria-pressed={!!movie.mine?.favorite}>
-              {movie.mine?.favorite ? `♥ ${t('m.removeFav')}` : `♡ ${t('m.addFav')}`} <span className="badge">{movie.favoritesCount}</span>
+              <Heart size={17} fill={movie.mine?.favorite ? 'currentColor' : 'none'} /> {t(movie.mine?.favorite ? 'm.removeFav' : 'm.addFav')} <span className="badge">{movie.favoritesCount}</span>
             </button>
-            {[['later', '🕒'], ['watched', '✓']].map(([list, icon]) => (
+            {[['later', <Clock key="i" size={17} />], ['watched', <Check key="i" size={17} />]].map(([list, icon]) => (
               <button key={list} className={movie.mine?.[list] ? 'btn chosen' : 'btn'} disabled={act.isPending} aria-pressed={!!movie.mine?.[list]}
                 onClick={() => (user ? act.mutate(() => api[movie.mine?.[list] ? 'delete' : 'put'](`/movies/${movie.id}/list/${list}`)) : needLogin())}>
                 {icon} {t(`m.${list}`)}
               </button>
             ))}
-            <button className="btn" onClick={share}>↗ {t(copied ? 'copied' : 'share')}</button>
+            <button className="btn" onClick={share}><Share2 size={17} /> {t(copied ? 'copied' : 'share')}</button>
           </div>
           {!movie.telegramUrl && <p className="muted">{t('m.noTelegram')}</p>}
           <fieldset className="stars" disabled={act.isPending}>

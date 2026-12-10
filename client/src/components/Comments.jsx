@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Star } from 'lucide-react';
 import { api, get } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useUi } from '../ui.jsx';
@@ -48,7 +49,7 @@ export default function Comments({ movieId }) {
     <li key={c.id} className="comment">
       <div className="avatar">{c.avatarUrl ? <img src={c.avatarUrl} alt="" loading="lazy" /> : c.author[0]}</div>
       <div className="comment-body">
-        <p className="comment-meta"><strong>{c.author}</strong> {c.score && <span className="gold">★ {c.score}</span>} <time>{date(c.createdAt)}</time> {c.updatedAt && <em>({t('c.edited')})</em>}</p>
+        <p className="comment-meta"><strong>{c.author}</strong> {c.score && <span className="gold"><Star size={13} fill="currentColor" /> {c.score}</span>} <time>{date(c.createdAt)}</time> {c.updatedAt && <em>({t('c.edited')})</em>}</p>
         {active?.id === c.id && active.mode === 'edit'
           ? <CommentForm initial={c.body} label={t('save')} onCancel={() => setActive(null)} onSubmit={async (body) => { await api.patch(`/comments/${c.id}`, { body }); await refresh(); }} />
           : <p className="comment-text">{c.body}</p>}

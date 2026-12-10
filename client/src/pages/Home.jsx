@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { Stories, Top10, Collections, RecentComments } from '../components/Showcase.jsx';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronLeft, ChevronRight, Heart, Play, Share2, Star } from 'lucide-react';
 import { api, get } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useUi, useSeo } from '../ui.jsx';
@@ -61,24 +62,24 @@ function Hero({ movies }) {
       <div key={hero.id} className="hero-text">
         <h1>{hero.title}</h1>
         <p className="hero-meta">
-          {rating ? <b>★ {rating.toFixed(1)}</b> : null}
+          {rating ? <b><Star size={13} fill="currentColor" /> {rating.toFixed(1)}</b> : null}
           <span>{hero.year}</span>
           {hero.durationMin ? <span>{hero.durationMin} {t('m.min')}</span> : null}
           <span>{hero.genres.map(genreName).join(', ')}</span>
         </p>
         <p className="hero-lead">{description(hero)}</p>
         <div className="hero-actions">
-          <Link className="btn primary" to={`/movies/${hero.slug}#watch`}>▶ {t('home.watch')}</Link>
+          <Link className="btn primary" to={`/movies/${hero.slug}#watch`}><Play size={17} fill="currentColor" /> {t('home.watch')}</Link>
           <Link className="btn glass" to={`/movies/${hero.slug}`}>{t('home.details')}</Link>
-          <button className="btn glass icon" onClick={toggleFavorite} aria-pressed={saved} aria-label={t(saved ? 'm.removeFav' : 'm.addFav')} title={t(saved ? 'm.removeFav' : 'm.addFav')}>{saved ? '♥' : '♡'}</button>
-          <button className="btn glass icon" onClick={share} aria-label={t('share')} title={t('share')}>↗</button>
+          <button className="btn glass icon" onClick={toggleFavorite} aria-pressed={saved} aria-label={t(saved ? 'm.removeFav' : 'm.addFav')} title={t(saved ? 'm.removeFav' : 'm.addFav')}><Heart size={19} fill={saved ? 'currentColor' : 'none'} /></button>
+          <button className="btn glass icon" onClick={share} aria-label={t('share')} title={t('share')}><Share2 size={19} /></button>
           {copied && <span role="status">{t('copied')}</span>}
         </div>
       </div>
       {movies.length > 1 && (
         <div className="hero-arrows">
-          <button onClick={() => step(-1)} aria-label={t('prev')}>‹</button>
-          <button onClick={() => step(1)} aria-label={t('next')}>›</button>
+          <button onClick={() => step(-1)} aria-label={t('prev')}><ChevronLeft size={22} /></button>
+          <button onClick={() => step(1)} aria-label={t('next')}><ChevronRight size={22} /></button>
         </div>
       )}
       {movies.length > 1 && (

@@ -1,6 +1,7 @@
 // Maxsus video player: play/pause, ovoz, fullscreen, vaqt, sifat, subtitr, davom ettirish, tavsiyalar
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Maximize, Pause, Play, Volume2, VolumeX, X } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useUi } from '../ui.jsx';
@@ -131,16 +132,16 @@ export default function Player({ movie }) {
         <div className="player-toast">
           {t('p.resume')} {clock(resumed)}
           <button className="btn ghost" onClick={() => { seek(0); setResumed(0); }}>{t('p.restart')}</button>
-          <button className="btn ghost" onClick={() => setResumed(0)} aria-label={t('cancel')}>✕</button>
+          <button className="btn ghost" onClick={() => setResumed(0)} aria-label={t('cancel')}><X size={16} /></button>
         </div>
       )}
 
       <div className="controls">
         <input className="seek" type="range" min="0" max={state.duration || 0} step="1" value={state.time} onChange={(e) => seek(Number(e.target.value))} aria-label={t('p.seek')} />
-        <button onClick={toggle} aria-label={state.playing ? t('p.pause') : t('p.play')}>{state.playing ? '❚❚' : '▶'}</button>
+        <button onClick={toggle} aria-label={state.playing ? t('p.pause') : t('p.play')}>{state.playing ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}</button>
         <span className="time">{clock(state.time)} / {clock(state.duration)}</span>
         <span className="spacer" />
-        <button onClick={() => { video.current.muted = !state.muted; }} aria-label={t('p.mute')}>{state.muted || !state.volume ? '🔇' : '🔊'}</button>
+        <button onClick={() => { video.current.muted = !state.muted; }} aria-label={t('p.mute')}>{state.muted || !state.volume ? <VolumeX size={20} /> : <Volume2 size={20} />}</button>
         <input className="volume" type="range" min="0" max="1" step="0.05" value={state.muted ? 0 : state.volume} aria-label={t('p.volume')}
           onChange={(e) => { video.current.volume = Number(e.target.value); video.current.muted = false; }} />
         <label>{t('p.quality')}
@@ -154,7 +155,7 @@ export default function Player({ movie }) {
             </select>
           </label>
         )}
-        <button onClick={fullscreen} aria-label={t('p.full')} title={t('p.full')}>⛶</button>
+        <button onClick={fullscreen} aria-label={t('p.full')} title={t('p.full')}><Maximize size={20} /></button>
       </div>
     </div>
   );

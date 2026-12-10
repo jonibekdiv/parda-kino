@@ -1,6 +1,7 @@
 // Bosh sahifa bo'laklari: aylana "hikoyalar", TOP 10, to'plamlar va so'nggi izohlar
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { ChevronRight, Film } from 'lucide-react';
 import { get } from '../api.js';
 import { useUi } from '../ui.jsx';
 import { Poster } from './MovieCard.jsx';
@@ -48,7 +49,7 @@ export function CollectionCards({ items }) {
         <Link key={c.id} to={`/collections/${c.slug}`} className="collection">
           <span className="fan" aria-hidden="true">{c.posters.slice(0, 3).map((src) => <img key={src} src={src} alt="" loading="lazy" />)}</span>
           <b>{genreName(c)}</b>
-          <small>{c.count} 🎬</small>
+          <small><Film size={14} /> {c.count}</small>
         </Link>
       ))}
     </div>
@@ -62,7 +63,7 @@ export function Collections() {
   if (!items.length) return null;
   return (
     <section className="section">
-      <div className="section-head"><h2>{t('nav.collections')}</h2><Link to="/collections">{t('seeAll')} ›</Link></div>
+      <div className="section-head"><h2>{t('nav.collections')}</h2><Link to="/collections">{t('seeAll')} <ChevronRight size={15} /></Link></div>
       <CollectionCards items={items} />
     </section>
   );

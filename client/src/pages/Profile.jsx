@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Link, NavLink, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Star } from 'lucide-react';
 import { api, get } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useUi, useSeo } from '../ui.jsx';
@@ -109,7 +110,7 @@ function List({ tab }) {
           <>
             {tab === 'history' && <button className="btn ghost" onClick={async () => { await api.delete('/me/history'); client.invalidateQueries({ queryKey: ['me'] }); }}>{t('u.clear')}</button>}
             <div className="grid">
-              {items.map((m, i) => <MovieCard key={`${m.id}-${i}`} movie={m} note={m.score ? `★ ${m.score} / 10` : m.at ? date(m.at) : undefined} />)}
+              {items.map((m, i) => <MovieCard key={`${m.id}-${i}`} movie={m} note={m.score ? <><Star size={13} fill="currentColor" /> {m.score} / 10</> : m.at ? date(m.at) : undefined} />)}
             </div>
           </>
         );

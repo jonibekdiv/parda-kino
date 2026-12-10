@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import Search from './Search.jsx';
+import { Bell, Dices, Moon, Smartphone, Sun } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../auth.jsx';
 import { useUi } from '../ui.jsx';
@@ -69,15 +70,15 @@ export default function Layout({ children }) {
           {user?.role === 'admin' && <NavLink to="/admin">{t('nav.admin')}</NavLink>}
           <span className="spacer" />
           <Search />
-          <button type="button" className="btn ghost icon" onClick={random} aria-label={t('random')} title={t('random')}>🎲</button>
-          {install && <button type="button" className="btn ghost" onClick={installApp}>📱 {t('install')}</button>}
+          <button type="button" className="btn ghost icon" onClick={random} aria-label={t('random')} title={t('random')}><Dices size={19} /></button>
+          {install && <button type="button" className="btn ghost" onClick={installApp}><Smartphone size={17} /> {t('install')}</button>}
           <select aria-label={t('language')} value={lang} onChange={(e) => setLang(e.target.value)}>
             {LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}
           </select>
-          <button className="btn ghost icon" onClick={toggleTheme} aria-label={t('theme')} title={t('theme')}>{theme === 'dark' ? '☀' : '☾'}</button>
+          <button className="btn ghost icon" onClick={toggleTheme} aria-label={t('theme')} title={t('theme')}>{theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}</button>
           {user ? (
             <>
-              <NavLink to="/notifications" aria-label={t('nav.notifications')} title={t('nav.notifications')}>🔔{count(notes.data?.unread)}</NavLink>
+              <NavLink to="/notifications" aria-label={t('nav.notifications')} title={t('nav.notifications')}><Bell size={19} />{count(notes.data?.unread)}</NavLink>
               <NavLink to="/profile">{user.firstName}</NavLink>
               <button className="btn ghost" onClick={logout}>{t('logout')}</button>
             </>
