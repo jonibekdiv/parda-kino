@@ -4,6 +4,7 @@ import { config } from '../config.js';
 import { query, rows, one } from '../db/index.js';
 import { listMovies } from '../services/movies.js';
 import { siteUrl } from './service.js';
+import { announceMovie, announceText } from '../services/broadcast.js';
 import { setRequestStatus } from '../services/community.js';
 
 export const isBotAdmin = async (telegramId) => config.adminTelegramIds.includes(String(telegramId))
@@ -53,6 +54,18 @@ async function requestsView() {
   return [text, [...keyboard, back]];
 }
 
+/** Yangi yuklangan kinoni shu yerning o'zida tahrirlash: janrlar, yosh chegarasi, hammaga xabar */
+export async function editKeyboard(movieId) {
+  const genres = await rows('SELECT g.id, g.name_uz, EXISTS(SELECT 1 FROM movie_genres mg WHERE mg.genre_id=g.id AND mg.movie_id=$1) AS picked FROM genres g ORDER BY g.id', [movieId]);
+  const movie = await one('SELECT age_rating FROM movies WHERE id=$1', [movieId]);
+  const genreButtons = genres.map((g) => button(`${g.picked ? '✅ ' : ''}${g.name_uz}`, `a:g:${movieId}:${g.id}`));
+  const lines = [];
+  for (let i = 0; i < genreButtons.length; i += 2) lines.push(genreButtons.slice(i, i + 2));
+  lines.push([0, 6, 12, 16, 18].map((age) => button(`${movie?.age_rating === age ? '✅' : ''}${age ? `${age}+` : '0'}`, `a:age:${movieId}:${age}`)));
+  lines.push([button('📣 Hammaga xabar berish', `a:announce:${movieId}`)]);
+  return Markup.inlineKeyboard(lines);
+}
+
 const STATIC = {
   add: 'Yangi kino qo\'shish: videoni shu izoh bilan yuboring:\n\nKino nomi | 2024\nTavsif (ixtiyoriy)',
   notice: 'Barcha foydalanuvchilarga e\'lon yuborish:\n\n/elon E\'lon matni',
@@ -70,6 +83,24 @@ export function registerAdmin(bot) {
     return ctx.editMessageText(text, markup).catch(() => ctx.reply(text, markup));
   };
   const action = (name, view) => bot.action(new RegExp(`^a:${name}:(\\d{1,9})$`), guard(async (ctx) => show(ctx, await view(Number(ctx.match[1])))));
+
+  const refresh = async (ctx, movieId) => ctx.editMessageReplyMarkup((await editKeyboard(movieId)).reply_markup).catch(() => {});
+  bot.action(/^a:g:(\d{1,9}):(\d{1,9})$/, guard(async (ctx) => {
+    const [movieId, genreId] = [Number(ctx.match[1]), Number(ctx.match[2])];
+    const removed = await one('DELETE FROM movie_genres WHERE movie_id=$1 AND genre_id=$2 RETURNING movie_id', [movieId, genreId]);
+    if (!removed) await query('INSERT INTO movie_genres (movie_id, genre_id) SELECT m.id, g.id FROM movies m, genres g WHERE m.id=$1 AND g.id=$2 ON CONFLICT DO NOTHING', [movieId, genreId]);
+    return refresh(ctx, movieId);
+  }));
+  bot.action(/^a:age:(\d{1,9}):(0|6|12|16|18)$/, guard(async (ctx) => {
+    await query('UPDATE movies SET age_rating=$1, updated_at=now() WHERE id=$2', [Number(ctx.match[2]), Number(ctx.match[1])]);
+    return refresh(ctx, Number(ctx.match[1]));
+  }));
+  bot.action(/^a:announce:(\d{1,9})$/, guard(async (ctx) => {
+    // tugma olib tashlanadi - ikki marta yuborilmasin
+    await ctx.editMessageReplyMarkup({ inline_keyboard: [] }).catch(() => {});
+    const { sent, total } = await announceMovie(ctx.telegram, Number(ctx.match[1]), ctx.botInfo.username);
+    return ctx.reply(`📣 Xabar yuborildi: ${sent} / ${total}`);
+  }));
 
   bot.command('admin', guard(async (ctx) => show(ctx, await homeView())));
   bot.action('a:home', guard(async (ctx) => show(ctx, await homeView())));
@@ -124,6 +155,7 @@ export function registerAdmin(bot) {
     const text = ctx.payload.trim().slice(0, 1000);
     if (text.length < 2) return ctx.reply(STATIC.notice);
     const sent = await query("INSERT INTO notifications (user_id, type, title, body) SELECT id, 'announcement', 'E''lon', $1 FROM users RETURNING id", [text]);
-    return ctx.reply(`✅ E'lon ${sent.rows.length} ta foydalanuvchining saytdagi bildirishnomalariga yuborildi.`);
+    const telegram = await announceText(ctx.telegram, text);
+    return ctx.reply(`✅ E'lon yuborildi.\n🌐 Sayt bildirishnomalari: ${sent.rows.length}\n✈️ Telegram: ${telegram.sent} / ${telegram.total}`);
   }));
 }

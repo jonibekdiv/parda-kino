@@ -157,3 +157,78 @@ test('Telegram orqali kirish: tasdiqlanmaguncha sessiya berilmaydi, kod bir mart
     server.close();
   }
 });
+
+test('bot: klaviatura, til, posterli karta, sevimli, baho, buyurtma, inline, e\'lon', async () => {
+  await query('UPDATE channels SET is_active=FALSE');
+  await query('UPDATE movies SET is_hidden=FALSE');
+  const bot = createBot('1:test');
+  bot.botInfo = { id: 1, is_bot: true, username: 'test_bot', first_name: 'T' };
+  const calls = [];
+  const { Telegram } = await import('telegraf');
+  const original = Telegram.prototype.callApi;
+  Telegram.prototype.callApi = async function callApi(method, payload) {
+    calls.push([method, payload]);
+    return { message_id: 1 };
+  };
+  const from = { id: 555000, is_bot: false, first_name: '<Ali>', language_code: 'ru' };
+  const chat = { id: from.id, type: 'private' };
+  let n = 500;
+  const say = (text) => bot.handleUpdate({ update_id: ++n, message: { message_id: n, date: 0, text, chat, from, entities: text.startsWith('/') ? [{ type: 'bot_command', offset: 0, length: text.split(' ')[0].length }] : undefined } });
+  const press = (data) => bot.handleUpdate({ update_id: ++n, callback_query: { id: String(n), chat_instance: '1', data, from, message: { message_id: 1, date: 0, chat } } });
+  const last = (method) => calls.filter(([m]) => m === method).at(-1)?.[1];
+  try {
+    await say('/start');
+    assert.match(last('sendMessage').text, /Здравствуйте, &lt;Ali&gt;/);
+    assert.ok(last('sendMessage').reply_markup.keyboard.length >= 4);
+
+    await press('lang:uz');
+    await say('🔥 Mashhur');
+    assert.match(last('sendMessage').text, /Mashhur kinolar/);
+
+    const { id } = await one("SELECT id FROM movies WHERE slug='spring-2019'");
+    await press(`m:${id}`);
+    assert.match(last('sendPhoto').caption, /Spring/);
+    assert.ok(last('sendPhoto').reply_markup.inline_keyboard.flat().some((b) => b.callback_data === `fav:${id}`));
+
+    await press(`fav:${id}`);
+    await press(`rs:${id}:8`);
+    const mine = await one('SELECT (SELECT count(*)::int FROM favorites f JOIN users u ON u.id=f.user_id WHERE u.telegram_id=555000) AS fav, (SELECT score FROM ratings r JOIN users u ON u.id=r.user_id WHERE u.telegram_id=555000) AS score');
+    assert.deepEqual(mine, { fav: 1, score: 8 });
+    await say('❤️ Sevimlilar');
+    assert.match(last('sendMessage').text, /Sevimli/);
+
+    await say('yoq-bunday-kino');
+    const button = last('sendMessage').reply_markup.inline_keyboard[0][0];
+    await press(button.callback_data);
+    assert.ok(await one("SELECT 1 FROM requests WHERE title='yoq-bunday-kino'"));
+
+    await bot.handleUpdate({ update_id: ++n, inline_query: { id: '9', from, query: 'sintel', offset: '' } });
+    assert.equal(last('answerInlineQuery').results[0].title, 'Sintel (2010)');
+
+    const { announceMovie } = await import('../src/services/broadcast.js');
+    const result = await announceMovie(bot.telegram, id, 'test_bot');
+    assert.ok(result.total > 0);
+    assert.equal(result.sent, result.total);
+  } finally {
+    Telegram.prototype.callApi = original;
+  }
+});
+
+test('bot admin: yuklangan kinoga janr va yosh chegarasi tugma bilan qo\'yiladi', async () => {
+  const bot = createBot('1:test');
+  bot.botInfo = { id: 1, is_bot: true, username: 'test_bot', first_name: 'T' };
+  const { Telegram } = await import('telegraf');
+  const original = Telegram.prototype.callApi;
+  Telegram.prototype.callApi = async () => ({ message_id: 1 });
+  const { id } = await one("SELECT id FROM movies WHERE title='Katta film'");
+  const press = (who, data) => bot.handleUpdate({ update_id: 900, callback_query: { id: '1', chat_instance: '1', data, from: { id: who, is_bot: false, first_name: 'A' }, message: { message_id: 1, date: 0, chat: { id: who, type: 'private' } } } });
+  try {
+    await press(43, `a:age:${id}:16`);
+    await press(42, `a:g:${id}:1`);
+    await press(42, `a:age:${id}:12`);
+  } finally {
+    Telegram.prototype.callApi = original;
+  }
+  const row = await one('SELECT age_rating, (SELECT count(*)::int FROM movie_genres WHERE movie_id=$1) AS genres FROM movies WHERE id=$1', [id]);
+  assert.deepEqual(row, { age_rating: 12, genres: 1 });
+});

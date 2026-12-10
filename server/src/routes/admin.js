@@ -7,6 +7,9 @@ import { requireAuth, requireAdmin } from '../lib/auth.js';
 import { upload } from '../lib/upload.js';
 import { CARD, listMovies } from '../services/movies.js';
 import { slugify } from '../lib/slug.js';
+import { Telegram } from 'telegraf';
+import { config } from '../config.js';
+import { announceMovie } from '../services/broadcast.js';
 
 export const admin = Router();
 admin.use(requireAuth, requireAdmin);
@@ -116,6 +119,10 @@ admin.post('/movies', async (req, res) => {
     }
     return row;
   });
+  // yangi kino haqida bot foydalanuvchilariga xabar
+  if (!d.isHidden && config.botToken && !config.isTest) {
+    await announceMovie(new Telegram(config.botToken), created.id, config.botUsername).catch((e) => console.error('E\'lon:', e.message));
+  }
   res.status(201).json(created);
 });
 
