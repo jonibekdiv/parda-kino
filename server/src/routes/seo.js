@@ -15,7 +15,7 @@ seo.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\
 seo.get('/sitemap.xml', async (req, res) => {
   const movies = await rows('SELECT slug, updated_at FROM movies WHERE NOT is_hidden ORDER BY id');
   const url = (loc, lastmod) => `<url><loc>${escape(config.clientUrl + loc)}</loc>${lastmod ? `<lastmod>${new Date(lastmod).toISOString()}</lastmod>` : ''}</url>`;
-  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[url('/'), url('/movies'), url('/about'), ...movies.map((m) => url(`/movies/${m.slug}`, m.updated_at))].join('')}</urlset>`);
+  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[url('/'), url('/movies'), url('/about'), url('/collections'), url('/requests'),...movies.map((m) => url(`/movies/${m.slug}`, m.updated_at))].join('')}</urlset>`);
 });
 
 export function injectMeta(html, { title, description, url, image }) {
