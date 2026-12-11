@@ -89,6 +89,39 @@
 .card-art::after { content: ''; background: rgba(20, 8, 20, .4) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z'/%3E%3C/svg%3E") center / 3rem no-repeat; }
 @media (max-width: 860px) { .row-tools button, .hero-arrows { display: none; } }
 
+/* ---------- Video player: panel video ustida, harakatsizlikda yashirinadi ---------- */
+.player { display: block; outline-offset: 0; }
+.player video { display: block; height: 100%; cursor: pointer; }
+.player:fullscreen video { aspect-ratio: auto; }
+.player.idle, .player.idle video { cursor: none; }
+.controls { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; gap: .6rem; padding: 2.2rem 1rem .7rem; background: linear-gradient(transparent, rgba(10, 5, 12, .75) 45%, rgba(10, 5, 12, .94)); transition: opacity .35s ease, transform .35s ease, visibility 0s; }
+.player.idle .controls { opacity: 0; transform: translateY(14px); visibility: hidden; pointer-events: none; transition: opacity .35s ease, transform .35s ease, visibility 0s .35s; }
+.controls button { border-radius: 8px; height: 2.2rem; transition: background .2s, transform .15s; }
+.controls button:hover { background: rgba(255, 255, 255, .14); }
+.controls button:active { transform: scale(.9); }
+
+/* slayderlar: o'ynalgan qism oltin, yuklangan qism och */
+.controls input[type='range'] { -webkit-appearance: none; appearance: none; height: 18px; padding: 0; margin: 0; border: 0; background: transparent; cursor: pointer; touch-action: none; }
+.controls input[type='range']::-webkit-slider-runnable-track { height: 5px; border-radius: 5px; background: linear-gradient(90deg, #f2b84b var(--played, 0%), rgba(255, 255, 255, .45) var(--played, 0%), rgba(255, 255, 255, .45) var(--buffered, 0%), rgba(255, 255, 255, .22) var(--buffered, 0%)); }
+.controls input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -4.5px; border-radius: 50%; background: #f2b84b; transition: box-shadow .15s; }
+.controls input[type='range']:hover::-webkit-slider-thumb, .controls input[type='range']:active::-webkit-slider-thumb { box-shadow: 0 0 0 6px rgba(242, 184, 75, .35); }
+.controls input[type='range']::-moz-range-track { height: 5px; border-radius: 5px; background: rgba(255, 255, 255, .25); }
+.controls input[type='range']::-moz-range-progress { height: 5px; border-radius: 5px; background: #f2b84b; }
+.controls input[type='range']::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #f2b84b; }
+.controls .seek { width: 100%; }
+.controls .volume { width: 90px; }
+
+.player-overlay { inset: 0; padding-bottom: 6rem; }
+.player-toast { z-index: 2; animation: rise .3s ease-out; }
+.player-spinner { position: absolute; top: calc(50% - 1.6rem); left: calc(50% - 1.6rem); width: 3.2rem; height: 3.2rem; border-color: rgba(255, 255, 255, .25); border-top-color: #f2b84b; pointer-events: none; }
+@media (max-width: 860px) {
+  .controls { gap: .35rem; padding: 1.6rem .6rem .45rem; }
+  .controls .volume { display: none; }
+}
+@media (max-width: 520px) {
+  .player:not(:fullscreen) .controls label { display: none; }
+}
+
 /* to'liq enli fon aylantirish chizig'i chiqarmasin */
 body { overflow-x: clip; }
 
