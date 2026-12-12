@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import Search from './Search.jsx';
-import { Bell, Dices, Heart, LogOut, Menu, Moon, Smartphone, Sun, X } from 'lucide-react';
+import { Bell, Dices, Film, Heart, Home, LogOut, Menu, Moon, Search as SearchIcon, Smartphone, Sun, User, X } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../auth.jsx';
 import { useUi } from '../ui.jsx';
@@ -138,6 +138,13 @@ export default function Layout({ children }) {
         </nav>
       </header>
       <main><div key={pathname} className="route">{children}</div></main>
+      <nav className="tabbar" aria-label={t('nav.menu')}>
+        <NavLink to="/" end><Home size={21} /><span>{t('nav.home')}</span></NavLink>
+        <NavLink to="/movies" end><Film size={21} /><span>{t('nav.catalog')}</span></NavLink>
+        <button type="button" onClick={() => { setOpen(true); setTimeout(() => document.querySelector('.nsearch input')?.focus(), 80); }}><SearchIcon size={21} /><span>{t('tab.search')}</span></button>
+        <NavLink to="/favorites"><Heart size={21} /><span>{t('nav.favorites')}</span></NavLink>
+        <NavLink to={user ? '/profile' : '/login'}><User size={21} /><span>{t(user ? 'nav.profile' : 'login')}</span></NavLink>
+      </nav>
       <footer className="footer">
         <div>
           <strong className="logo"><img src="/favicon.svg" alt="" width="34" height="34" />Parda</strong>

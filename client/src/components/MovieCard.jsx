@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Preview from './Preview.jsx';
 import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useUi } from '../ui.jsx';
@@ -17,8 +18,29 @@ export default function MovieCard({ movie, note }) {
   const isNew = Date.now() - new Date(movie.createdAt).getTime() < NEW_DAYS * 86400000;
   const rating = movie.ratingAvg || movie.imdbRating;
   const progress = movie.duration ? Math.min(100, (movie.position / movie.duration) * 100) : 0;
+  // kursor biroz tursa katta oynacha ochiladi; oynachaga o'tishga ulgurish uchun yopilish kechiktiriladi
+  const [rect, setRect] = useState(null);
+  const timer = useRef(0);
+  const enter = (e) => {
+    if (e.pointerType !== 'mouse' || !window.matchMedia('(min-width: 861px)').matches) return;
+    const target = e.currentTarget;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setRect(target.getBoundingClientRect()), 650);
+  };
+  const leave = () => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setRect(null), 180);
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    if (!rect) return undefined;
+    const close = () => setRect(null);
+    window.addEventListener('scroll', close, { passive: true, capture: true });
+    return () => window.removeEventListener('scroll', close, { capture: true });
+  }, [rect]);
   return (
-    <Link to={`/movies/${movie.slug}`} className="card">
+    <>
+    <Link to={`/movies/${movie.slug}`} className="card" onPointerEnter={enter} onPointerLeave={leave} onClick={leave}>
       <div className="card-art">
         <Poster movie={movie} />
         {isNew && <span className="card-badge">{t('badge.new')}</span>}
@@ -29,6 +51,8 @@ export default function MovieCard({ movie, note }) {
       <h3>{movie.title}</h3>
       <p>{note ?? `${movie.year}, ${movie.genres.slice(0, 2).map(genreName).join(', ')}`}</p>
     </Link>
+    {rect && <Preview movie={movie} rect={rect} onPointerEnter={() => clearTimeout(timer.current)} onPointerLeave={leave} />}
+    </>
   );
 }
 

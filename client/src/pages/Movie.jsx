@@ -69,6 +69,7 @@ export default function Movie() {
   return (
     <article className="page movie">
       {movie.backdropUrl && <div className="movie-backdrop" style={{ backgroundImage: `url("${encodeURI(movie.backdropUrl)}")` }} aria-hidden="true" />}
+      {movie.posterUrl && <div className="movie-glow" style={{ backgroundImage: `url("${encodeURI(decodeURI(movie.posterUrl))}")` }} aria-hidden="true" />}
       <div className="movie-top">
         <Poster movie={movie} eager />
         <div>

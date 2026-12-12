@@ -5,6 +5,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Heart, Play, Share2, Star } from 'lucide-react';
 import { api, get } from '../api.js';
 import { burst } from '../fx.js';
+import HeroPreview from '../components/HeroPreview.jsx';
+import { ContinueRow, GenreCards } from '../components/Extras.jsx';
 import { useAuth } from '../auth.jsx';
 import { useUi, useSeo } from '../ui.jsx';
 import { Row } from '../components/MovieCard.jsx';
@@ -26,12 +28,13 @@ function Hero({ movies }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const hero = movies[index % movies.length];
+  const [previewing, setPreviewing] = useState(false);
 
   useEffect(() => {
     if (paused || movies.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const timer = setTimeout(() => setIndex((i) => (i + 1) % movies.length), 7000);
+    const timer = setTimeout(() => setIndex((i) => (i + 1) % movies.length), previewing ? 15000 : 7000);
     return () => clearTimeout(timer);
-  }, [index, paused, movies.length]);
+  }, [index, paused, previewing, movies.length]);
 
   const art = hero.backdropUrl ? encodeURI(hero.backdropUrl) : '';
   const rating = hero.ratingAvg || hero.imdbRating;
@@ -60,6 +63,7 @@ function Hero({ movies }) {
   return (
     <section className="hero" data-art={art} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       <div key={`art-${hero.id}`} className="hero-art" style={{ backgroundImage: art ? `url("${art}")` : 'none' }} aria-hidden="true" />
+      <HeroPreview key={`video-${hero.id}`} slug={hero.slug} onPlaying={setPreviewing} />
       <div key={hero.id} className="hero-text">
         <h1>{hero.title}</h1>
         <p className="hero-meta">
@@ -94,7 +98,7 @@ function Hero({ movies }) {
 
 export default function Home() {
   const { user } = useAuth();
-  const { t, genreName } = useUi();
+  const { t } = useUi();
   const navigate = useNavigate();
   const [q, setQ] = useState('');
   const home = useQuery({ queryKey: ['home'], queryFn: () => get('/movies/home') });
@@ -113,10 +117,8 @@ export default function Home() {
                 <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} maxLength={100} />
                 <button className="btn primary">{t('find')}</button>
               </form>
-              <nav className="chips" aria-label={t('home.genres')}>
-                {filters.data?.genres.filter((g) => g.count).map((g) => <Link key={g.id} to={`/movies?genre=${g.slug}`}>{genreName(g)} <small>{g.count}</small></Link>)}
-              </nav>
-              {user && <Row title={t('home.continue')} items={resume.data?.items} />}
+              <GenreCards genres={filters.data?.genres} movies={Object.values(data).flat()} />
+              {user && <ContinueRow title={t('home.continue')} items={resume.data?.items} />}
               {SECTIONS.map(([key, params], i) => (
                 <Fragment key={key}>
                   <Row title={t(`home.${key}`)} items={data[key]} more={`/movies?${params}`} moreLabel={t('seeAll')} />
