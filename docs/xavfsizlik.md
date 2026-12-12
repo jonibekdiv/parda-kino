@@ -22,7 +22,7 @@ Bu kodni ko'rib chiqish va buzmaydigan testlar. Mustaqil pentest o'rnini bosmayd
 | 2 | Medium | Bosh sahifa va statik fayllarda CSP, X-Frame-Options, nosniff yo'q edi (faqat API'da bor edi) | Tuzatildi |
 | 3 | Medium | Hisob bo'yicha urinishlar cheklanmagan (faqat IP bo'yicha, serverless'da har nusxada alohida) | Tuzatildi: 10 ta xato → 15 daqiqa qulf |
 | 4 | Medium | Admin harakatlari va muvaffaqiyatsiz kirishlar yozilmas edi | Tuzatildi: `audit_log`, admin → Xavfsizlik jurnali |
-| 5 | Medium | Sayt manzili hali ochilmaydigan `pardakino.uz` bo'lib qolgan: botdagi havolalar ishlamaydi, webhook qayta o'rnatilmaydi | Ochiq: Vercel'da `CLIENT_URL` sozlash kerak (H bandi) |
+| 5 | Medium | Sayt manzili hali ochilmaydigan `pardakino.uz` bo'lib qolgan: botdagi havolalar ishlamaydi, webhook qayta o'rnatilmaydi | Tuzatildi: Vercel'da `CLIENT_URL` sozlandi |
 | 6 | Low | `refresh`/`logout` uchun faqat SameSite himoyasi | Tuzatildi: Origin tekshiruvi |
 | 7 | Low | Cookie `Secure` va tiklash havolasini yashirish `NODE_ENV`ga bog'liq edi | Tuzatildi: serverless'da doim yoqiq |
 | 8 | Low | Webhook maxfiy sarlavhasi oddiy taqqoslanardi | Tuzatildi: `timingSafeEqual` |
@@ -66,7 +66,7 @@ Origin tekshiruvi, qat'iy CSP va boshqa sarlavhalar, xavfsizlik hodisalarining J
 
 ## H. Deploy bo'yicha tavsiyalar
 
-1. Vercel → Environment Variables: `CLIENT_URL=https://parda-kino.vercel.app`; domen ishlagach `https://pardakino.uz`.
+1. Domen ishlagach Vercel → Environment Variables'da `CLIENT_URL` ni `https://pardakino.uz` ga almashtirib, qayta deploy qiling.
 2. Admin hisobida 2 bosqichli kirishni yoqing: Kabinet → Parol. Telefonni yo'qotsangiz, bazada `mfa_enabled=false` qilinadi.
 3. Uzun, boshqa joyda ishlatilmagan admin paroli qo'ying.
 4. `JWT_SECRET` o'zgartirilsa, 2 bosqichli kirishni qayta yoqish kerak (yoki oldindan alohida `MFA_KEY` qo'shing).
@@ -79,7 +79,7 @@ Origin tekshiruvi, qat'iy CSP va boshqa sarlavhalar, xavfsizlik hodisalarining J
 | Kategoriya | Holat |
 |---|---|
 | Broken Access Control | ✅ server tekshiruvi, IDOR testlari |
-| Security Misconfiguration | ✅ sarlavhalar; ⚠️ `CLIENT_URL` |
+| Security Misconfiguration | ✅ sarlavhalar, to'g'ri sayt manzili |
 | Software Supply Chain | ✅ lock fayl, `npm audit`; Dependabot tavsiya |
 | Cryptographic Failures | ✅ bcrypt, TLS, AES-GCM |
 | Injection | ✅ parametrli so'rovlar, zod |
