@@ -253,6 +253,47 @@
 .mfa { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .mfa-key { display: block; padding: .8rem 1rem; border-radius: 10px; background: var(--surface-2); font-size: 1.05rem; word-spacing: .3rem; user-select: all; overflow-wrap: anywhere; }
 
+/* ---------- Admin: kino qo'shish formasi ---------- */
+.movie-form { max-width: 860px; margin-top: 1rem; }
+.movie-form h2 { margin-bottom: .2rem; }
+.movie-form label { display: grid; gap: .3rem; align-content: start; }
+.movie-form input, .movie-form select, .movie-form textarea { background: var(--bg); width: 100%; }
+.movie-form input[type='checkbox'] { width: auto; }
+.movie-form .required { color: var(--danger); font-style: normal; }
+.step, .movie-form details.more { margin: 1rem 0; padding: 1.1rem 1.2rem; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.step.done { border-color: color-mix(in srgb, #3cb371 55%, var(--line)); }
+.step header { display: flex; gap: .8rem; align-items: flex-start; margin-bottom: .8rem; }
+.step h3 { margin: 0; }
+.step header p { margin: .1rem 0 0; font-size: .88rem; }
+.step-number { display: grid; place-items: center; flex: none; width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--curtain); color: #fff; font-weight: 600; }
+.step.done .step-number { background: #2e8b57; }
+.step-body { display: grid; gap: .8rem; justify-items: start; }
+.step-body > label, .step-body > details, .step-body > .grid, .step-body > .video-row, .step-body > .image-row, .step-body > .notice { justify-self: stretch; }
+.step-body p { margin: 0; }
+.movie-form .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .8rem; margin: .6rem 0; }
+.movie-form summary { cursor: pointer; font-weight: 600; }
+.movie-form details[open] > summary { margin-bottom: .8rem; }
+.video-row { display: grid; grid-template-columns: 1fr 110px auto auto; gap: .6rem; align-items: end; }
+.video-check { grid-column: 1 / -1; }
+.video-check video { width: min(360px, 100%); border-radius: 10px; background: #000; }
+.movie-form .ok, .save-bar li.ok { color: #3cb371; }
+.image-row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+.image-row > div:last-child { flex: 1; min-width: 220px; display: grid; gap: .6rem; justify-items: start; }
+.image-row > div:last-child label:not(.btn) { justify-self: stretch; }
+.image-row img, .image-empty { width: 110px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 10px; background: var(--surface-2); }
+.image-empty { display: grid; place-items: center; color: var(--muted); font-size: .8rem; }
+.image-row .wide-art { width: 200px; aspect-ratio: 16 / 9; }
+.movie-form label.chip { display: inline-flex; grid-auto-flow: column; align-items: center; gap: .4rem; padding: .35rem .75rem; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.movie-form label.chip:has(input:checked) { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 18%, transparent); }
+.save-bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .8rem; padding: .6rem 1rem; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 -16px 30px -22px #000; }
+.save-bar ul { flex-basis: 100%; display: flex;flex-wrap: wrap; gap: .3rem 1rem; list-style: none; margin: 0; padding: 0; font-size: .88rem; }
+.save-bar li { display: flex; align-items: center; gap: .3rem; }
+.save-bar .actions { margin: 0; }
+@media (max-width: 860px) {
+  .video-row { grid-template-columns: 1fr; }
+  .save-bar { position: static; }
+}
+
 /* to'liq enli fon aylantirish chizig'i chiqarmasin */
 body { overflow-x: clip; }
 
