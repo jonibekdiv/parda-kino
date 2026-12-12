@@ -38,3 +38,6 @@ api.interceptors.response.use(undefined, async (error) => {
 });
 
 export const get = (url, params) => api.get(url, { params }).then((r) => r.data);
+
+/** Wikimedia posterining kichikroq nusxasi (boshqa manzillar o'zgarmaydi) */
+export const thumb = (url, width = 330) => url.replace(/(wikimedia\.org\/.*\/thumb\/.*\/)\d+px-/, `$1${width}px-`);

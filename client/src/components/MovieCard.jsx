@@ -2,11 +2,12 @@ import { useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useUi } from '../ui.jsx';
+import { thumb } from '../api.js';
 
 export function Poster({ movie, eager }) {
   const [failed, setFailed] = useState(false);
   if (!movie.posterUrl || failed) return <div className="poster placeholder"><span>{movie.title}</span></div>;
-  return <img className="poster" src={movie.posterUrl} alt={movie.title} loading={eager ? 'eager' : 'lazy'} decoding="async" width="500" height="750" onError={() => setFailed(true)} />;
+  return <img className="poster" src={thumb(movie.posterUrl, eager ? 500 : 330)} alt={movie.title} loading={eager ? 'eager' : 'lazy'} decoding="async" width="500" height="750" onError={() => setFailed(true)} />;
 }
 
 const NEW_DAYS = 7;

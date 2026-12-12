@@ -25,13 +25,16 @@ const listQuery = z.object({
 
 movies.get('/', async (req, res) => res.json(await listMovies(parse(listQuery, req.query))));
 
+// hamma uchun bir xil javob: CDN 30 s saqlaydi, keyin fonda yangilaydi
+const PUBLIC_CACHE = 'public, max-age=0, s-maxage=30, stale-while-revalidate=600';
+
 movies.get('/home', async (req, res) => {
   const sections = {
     trending: { sort: 'trending' }, newest: { sort: 'newest' }, popular: { sort: 'popular' }, mostViewed: { sort: 'views' },
     top: { sort: 'views', limit: 10 }, recommended: { recommended: true },uzbek: { language: 'uz' }, russian: { language: 'ru' }, translated: { translated: true }, added: { sort: 'added' },
   };
   const entries = await Promise.all(Object.entries(sections).map(async ([key, f]) => [key, (await listMovies({ ...f, limit: 12 })).items]));
-  res.json(Object.fromEntries(entries));
+  res.set('Cache-Control', PUBLIC_CACHE).json(Object.fromEntries(entries));
 });
 
 movies.get('/random', async (req, res) => {
@@ -41,7 +44,7 @@ movies.get('/random', async (req, res) => {
 });
 
 movies.get('/recent-comments', async (req, res) => {
-  res.json({ items: await rows(
+  res.set('Cache-Control', PUBLIC_CACHE).json({ items: await rows(
     `SELECT c.id, left(c.body, 140) AS body, c.created_at AS "createdAt", u.first_name AS author, u.avatar_url AS "avatarUrl", m.title, m.slug
      FROM comments c JOIN users u ON u.id=c.user_id JOIN movies m ON m.id=c.movie_id
      WHERE NOT c.is_hidden AND NOT m.is_hidden ORDER BY c.created_at DESC LIMIT 6`,

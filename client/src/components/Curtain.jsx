@@ -1,57 +1,30 @@
-// Kirish pardasi (index.html ichida turadi): interfeys to'liq tayyor bo'lgach ochiladi
-import { useEffect, useRef } from 'react';
+// Kirish pardasi (index.html ichida turadi). Interfeys tayyor bo'lsa darrov ochiladi,
+// tayyor bo'lmasa ham CSS uni 1,2 soniyada o'zi ochadi (sayt 2 soniyadan ko'p yopiq turmaydi).
+import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '../auth.jsx';
 
-const MAX_WAIT = 10000; // sekin internetda ham parda abadiy yopiq qolmaydi
-const MIN_WAIT = 900;
-
-// faqat haqiqatan ko'rinayotgan rasmlar: yon tomonga surilgan "lazy" rasmlar yuklanmaydi, ularni kutmaymiz
-const inViewport = (el) => {
-  const box = el.getBoundingClientRect();
-  return box.top < window.innerHeight && box.bottom > 0 && box.left < window.innerWidth && box.right > 0;
-};
+const AUTO_OPEN = 1200; // index.html dagi animation-delay bilan bir xil
 
 export default function Curtain() {
-  const { user } = useAuth();
   const client = useQueryClient();
-  const userRef = useRef(user);
-  userRef.current = user;
 
   useEffect(() => {
     const curtain = document.getElementById('curtain');
     if (!curtain) return undefined;
-    const started = performance.now();
-    let fontsReady = false;
-    let calm = 0;
-    let art = null;
-    document.fonts.ready.then(() => { fontsReady = true; });
-
-    const isReady = () => {
-      if (!fontsReady || userRef.current === undefined || client.isFetching() > 0) return false;
-      const main = document.querySelector('main');
-      if (!main?.firstElementChild || main.querySelector('.spinner, .skeleton')) return false;
-      // bosh bannerning fon rasmi
-      const url = main.querySelector('[data-art]')?.dataset.art;
-      if (url && art?.dataset.url !== url) {
-        art = new Image();
-        art.dataset.url = url;
-        art.src = url;
-      }
-      if (url && !art.complete) return false;
-      return [...main.querySelectorAll('img')].filter(inViewport).every((img) => img.complete);
+    const open = () => {
+      // CSS o'zi ocha boshlagan bo'lsa, animatsiyani qaytadan boshlamaymiz
+      const running = curtain.querySelector('i')?.getAnimations?.()[0];
+      if (!(running?.currentTime > AUTO_OPEN)) curtain.classList.add('open');
+      setTimeout(() => curtain.remove(), 800);
     };
-
     const timer = setInterval(() => {
-      const waited = performance.now() - started;
-      calm = isReady() ? calm + 1 : 0;
-      if ((calm >= 2 && waited >= MIN_WAIT) || waited > MAX_WAIT) {
+      const main = document.querySelector('main');
+      const ready = main?.firstElementChild && !main.querySelector('.spinner, .skeleton') && client.isFetching() === 0;
+      if (ready || performance.now() > AUTO_OPEN) {
         clearInterval(timer);
-        curtain.classList.add('open');
-        document.documentElement.classList.add('ready');
-        setTimeout(() => curtain.remove(), 1600);
+        open();
       }
-    }, 120);
+    }, 80);
     return () => clearInterval(timer);
   }, [client]);
 

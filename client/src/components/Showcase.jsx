@@ -2,7 +2,7 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Film } from 'lucide-react';
-import { get } from '../api.js';
+import { get, thumb } from '../api.js';
 import { useUi } from '../ui.jsx';
 import { Poster } from './MovieCard.jsx';
 
@@ -47,7 +47,7 @@ export function CollectionCards({ items }) {
     <div className="collections">
       {items.map((c) => (
         <Link key={c.id} to={`/collections/${c.slug}`} className="collection">
-          <span className="fan" aria-hidden="true">{c.posters.slice(0, 3).map((src) => <img key={src} src={src} alt="" loading="lazy" />)}</span>
+          <span className="fan" aria-hidden="true">{c.posters.slice(0, 3).map((src) => <img key={src} src={thumb(src, 250)} alt="" loading="lazy" />)}</span>
           <b>{genreName(c)}</b>
           <small><Film size={14} /> {c.count}</small>
         </Link>

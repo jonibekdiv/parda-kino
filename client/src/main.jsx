@@ -5,6 +5,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { UiProvider } from './ui.jsx';
 import { AuthProvider } from './auth.jsx';
 import App from './App.jsx';
+// shriftlar o'z serverimizdan: tashqi so'rov sahifani to'sib turmaydi
+import '@fontsource/golos-text/400.css';
+import '@fontsource/golos-text/500.css';
+import '@fontsource/golos-text/600.css';
+import '@fontsource/unbounded/500.css';
+import '@fontsource/unbounded/700.css';
 import './styles.css';
 import './extra.css';
 
