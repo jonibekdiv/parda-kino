@@ -33,6 +33,14 @@ export async function registerWebhook() {
   const failing = info.last_error_date && Date.now() / 1000 - info.last_error_date < 3600;
   if (info.url === url && !failing) return;
 
+  // muvaffaqiyatsiz setWebhook eski webhook'ni ham o'chirib yuboradi: ochilmaydigan domenga tegmaymiz
+  const { hostname } = new URL(url);
+  const address = await lookup(hostname, { family: 4 }).then((r) => r.address, () => null);
+  if (!address) {
+    console.error(`Webhook o'zgartirilmadi: ${hostname} hali ochilmaydi`);
+    return;
+  }
+
   const options = { secret_token: secret, allowed_updates: ALLOWED };
   for (let attempt = 1; ; attempt += 1) {
     try {
@@ -43,7 +51,7 @@ export async function registerWebhook() {
     } catch (error) {
       if (attempt === 4) throw error;
       // Telegram domen nomini aniqlay olmasa, IP manzilini o'zimiz beramiz
-      if (/resolve host/i.test(error.message)) options.ip_address = (await lookup(new URL(url).hostname, { family: 4 })).address;
+      if (/resolve host/i.test(error.message)) options.ip_address = address;
       await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
     }
   }
