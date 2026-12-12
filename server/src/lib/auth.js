@@ -4,11 +4,13 @@ import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
 import { query, one } from '../db/index.js';
 import { HttpError } from './http.js';
+import { securityLog } from './security.js';
 
 export const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
 const REFRESH_DAYS = 30;
 const COOKIE = 'refresh_token';
-const cookieOptions = { httpOnly: true, sameSite: 'strict', secure: config.isProd, path: '/api/auth' };
+// Vercel'da NODE_ENV sozlanmagan bo'lsa ham cookie faqat HTTPS orqali yuboriladi
+const cookieOptions = { httpOnly: true, sameSite: 'strict', secure: config.isProd || config.serverless, path: '/api/auth' };
 
 export async function createToken(userId, type, ttlMinutes) {
   const raw = crypto.randomBytes(24).toString('hex');
@@ -27,8 +29,15 @@ export async function consumeToken(raw, type) {
 
 export const publicUser = (u) => ({
   id: u.id, email: u.email, firstName: u.first_name, lastName: u.last_name, bio: u.bio, avatarUrl: u.avatar_url,
-  role: u.role, emailVerified: u.email_verified, telegramLinked: u.telegram_id != null, createdAt: u.created_at,
+  role: u.role, emailVerified: u.email_verified, telegramLinked: u.telegram_id != null, mfaEnabled: !!u.mfa_enabled, createdAt: u.created_at,
 });
+
+/** Ikki bosqichli kirish yoqilgan bo'lsa sessiya o'rniga 5 daqiqalik oraliq token beriladi */
+export async function loginOrMfa(res, user) {
+  if (!user.mfa_enabled) return startSession(res, user);
+  await query("DELETE FROM tokens WHERE user_id=$1 AND type='mfa'", [user.id]);
+  return { mfaRequired: true, mfaToken: await createToken(user.id, 'mfa', 5) };
+}
 
 export const signAccess = (user) => jwt.sign({ sub: String(user.id) }, config.jwtSecret, { expiresIn: '15m', algorithm: 'HS256' });
 
@@ -75,7 +84,10 @@ export async function requireAuth(req, res, next) {
 }
 
 export function requireAdmin(req, res, next) {
-  if (req.user?.role !== 'admin') throw new HttpError(403, 'Faqat administrator uchun', 'FORBIDDEN');
+  if (req.user?.role !== 'admin') {
+    securityLog('admin_denied', { userId: req.user?.id ?? null, path: req.originalUrl.split('?')[0], ip: req.ip });
+    throw new HttpError(403, 'Faqat administrator uchun', 'FORBIDDEN');
+  }
   next();
 }
 

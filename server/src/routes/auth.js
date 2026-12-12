@@ -5,7 +5,8 @@ import { z } from 'zod';
 import { config } from '../config.js';
 import { query, one } from '../db/index.js';
 import { parse, HttpError } from '../lib/http.js';
-import { createToken, consumeToken, startSession, endSession, refreshCookie, requireAuth, publicUser } from '../lib/auth.js';
+import { createToken, consumeToken, startSession, endSession, refreshCookie, requireAuth, publicUser, loginOrMfa, sha256 } from '../lib/auth.js';
+import { audit, securityLog, sameOrigin, newTotpSecret, verifyTotp, totpUri, encrypt, decrypt } from '../lib/security.js';
 import { sendLink } from '../lib/mailer.js';
 
 export const auth = Router();
@@ -33,16 +34,92 @@ auth.post('/register', limiter, async (req, res) => {
 // mavjud bo'lmagan email uchun ham bcrypt ishlaydi - javob vaqti orqali email aniqlab bo'lmaydi
 const dummyHash = bcrypt.hashSync('dummy-password-1', 12);
 
+// Hisob bo'yicha qulf: rate limit IP bo'yicha, bu esa turli IP'lardan parol terishni to'xtatadi
+const LOCK_LIMIT = 10;
+const LOCK_MINUTES = 15;
+const tooMany = () => new HttpError(429, 'Juda ko\'p urinish. Birozdan keyin qayta urinib ko\'ring', 'LOCKED');
+
+async function recentFailures(userId, action) {
+  const { count } = await one(`SELECT count(*)::int AS count FROM audit_log WHERE user_id=$1 AND action=$2 AND created_at > now() - interval '${LOCK_MINUTES} minutes'`, [userId, action]);
+  return count;
+}
+
 auth.post('/login', limiter, async (req, res) => {
   const data = parse(z.object({ email, password: z.string().min(1).max(72) }), req.body);
   const user = await one('SELECT * FROM users WHERE email=$1', [data.email]);
+  if (user && (await recentFailures(user.id, 'login_failed')) >= LOCK_LIMIT) {
+    securityLog('account_locked', { userId: user.id, ip: req.ip });
+    throw tooMany();
+  }
   const ok = await bcrypt.compare(data.password, user?.password_hash || dummyHash);
-  if (!user || !ok) throw new HttpError(401, 'Email yoki parol noto\'g\'ri', 'BAD_CREDENTIALS');
+  if (!user || !ok) {
+    securityLog('login_failed', { userId: user?.id ?? null, ip: req.ip });
+    if (user) await audit(req, user.id, 'login_failed');
+    throw new HttpError(401, 'Email yoki parol noto\'g\'ri', 'BAD_CREDENTIALS');
+  }
   if (user.is_blocked) throw new HttpError(403, 'Hisobingiz bloklangan', 'BLOCKED');
+  if (user.role === 'admin' && !user.mfa_enabled) await audit(req, user.id, 'admin_login');
+  res.json(await loginOrMfa(res, user));
+});
+
+// ---------- Ikki bosqichli kirish (TOTP) ----------
+const code = z.string().trim().regex(/^\d{6}$/, '6 xonali kod kiriting');
+
+auth.post('/mfa/verify', limiter, async (req, res) => {
+  const data = parse(z.object({ mfaToken: z.string().min(10).max(100), code }), req.body);
+  const row = await one("SELECT user_id FROM tokens WHERE token_hash=$1 AND type='mfa' AND expires_at > now()", [sha256(data.mfaToken)]);
+  const user = row && (await one('SELECT * FROM users WHERE id=$1 AND NOT is_blocked', [row.user_id]));
+  if (!user?.mfa_enabled) throw new HttpError(400, 'Kirish muddati o\'tdi. Qaytadan kiring', 'BAD_TOKEN');
+  if ((await recentFailures(user.id, 'mfa_failed')) >= 5) {
+    await query("DELETE FROM tokens WHERE user_id=$1 AND type='mfa'", [user.id]);
+    securityLog('mfa_locked', { userId: user.id, ip: req.ip });
+    throw tooMany();
+  }
+  const counter = verifyTotp(decrypt(user.mfa_secret), data.code, Number(user.mfa_counter));
+  if (counter === null) {
+    await audit(req, user.id, 'mfa_failed');
+    securityLog('mfa_failed', { userId: user.id, ip: req.ip });
+    throw new HttpError(400, 'Kod noto\'g\'ri', 'BAD_CODE');
+  }
+  // bir kod ikki marta ishlatilmaydi
+  await query('UPDATE users SET mfa_counter=$1 WHERE id=$2', [counter, user.id]);
+  await query("DELETE FROM tokens WHERE user_id=$1 AND type='mfa'", [user.id]);
+  await audit(req, user.id, user.role === 'admin' ? 'admin_login' : 'login_mfa');
   res.json(await startSession(res, user));
 });
 
-auth.post('/refresh', async (req, res) => {
+auth.post('/mfa/setup', limiter, requireAuth, async (req, res) => {
+  if (req.user.mfa_enabled) throw new HttpError(400, 'Ikki bosqichli kirish allaqachon yoqilgan', 'MFA_ON');
+  const secret = newTotpSecret();
+  await query('UPDATE users SET mfa_secret=$1 WHERE id=$2', [encrypt(secret), req.user.id]);
+  res.json({ secret, uri: totpUri(secret, req.user.email) });
+});
+
+auth.post('/mfa/enable', limiter, requireAuth, async (req, res) => {
+  const data = parse(z.object({ code }), req.body);
+  if (req.user.mfa_enabled || !req.user.mfa_secret) throw new HttpError(400, 'Avval kalit oling', 'MFA_SETUP');
+  const counter = verifyTotp(decrypt(req.user.mfa_secret), data.code);
+  if (counter === null) throw new HttpError(400, 'Kod noto\'g\'ri', 'BAD_CODE');
+  await query('UPDATE users SET mfa_enabled=TRUE, mfa_counter=$1 WHERE id=$2', [counter, req.user.id]);
+  await audit(req, req.user.id, 'mfa_enabled');
+  res.json({ user: publicUser({ ...req.user, mfa_enabled: true }) });
+});
+
+auth.post('/mfa/disable', limiter, requireAuth, async (req, res) => {
+  const data = parse(z.object({ password: z.string().min(1).max(72), code }), req.body);
+  if (!req.user.mfa_enabled) return res.json({ user: publicUser(req.user) });
+  const okPassword = await bcrypt.compare(data.password, req.user.password_hash);
+  const counter = verifyTotp(decrypt(req.user.mfa_secret), data.code, Number(req.user.mfa_counter));
+  if (!okPassword || counter === null) {
+    await audit(req, req.user.id, 'mfa_failed');
+    throw new HttpError(400, 'Parol yoki kod noto\'g\'ri', 'BAD_CODE');
+  }
+  await query('UPDATE users SET mfa_enabled=FALSE, mfa_secret=NULL, mfa_counter=-1 WHERE id=$1', [req.user.id]);
+  await audit(req, req.user.id, 'mfa_disabled');
+  res.json({ user: publicUser({ ...req.user, mfa_enabled: false }) });
+});
+
+auth.post('/refresh', sameOrigin, async (req, res) => {
   const raw = refreshCookie(req);
   if (!raw) return res.json({ user: null });
   // token aylantiriladi: eskisi o'chadi, yangisi beriladi
@@ -55,7 +132,7 @@ auth.post('/refresh', async (req, res) => {
   res.json(await startSession(res, user));
 });
 
-auth.post('/logout', async (req, res) => {
+auth.post('/logout', sameOrigin, async (req, res) => {
   await endSession(req, res);
   res.status(204).end();
 });
@@ -93,6 +170,7 @@ auth.post('/reset-password', limiter, async (req, res) => {
   if (!userId) throw new HttpError(400, 'Havola eskirgan yoki noto\'g\'ri', 'BAD_TOKEN');
   await query('UPDATE users SET password_hash=$1, email_verified=TRUE WHERE id=$2', [await bcrypt.hash(data.password, 12), userId]);
   await query("DELETE FROM tokens WHERE user_id=$1 AND type IN ('refresh','reset')", [userId]);
+  await audit(req, userId, 'password_reset');
   res.json({ ok: true });
 });
 
@@ -101,5 +179,6 @@ auth.post('/change-password', limiter, requireAuth, async (req, res) => {
   if (!(await bcrypt.compare(data.currentPassword, req.user.password_hash))) throw new HttpError(400, 'Joriy parol noto\'g\'ri', 'BAD_PASSWORD');
   await query('UPDATE users SET password_hash=$1 WHERE id=$2', [await bcrypt.hash(data.newPassword, 12), req.user.id]);
   await query("DELETE FROM tokens WHERE user_id=$1 AND type='refresh'", [req.user.id]);
+  await audit(req, req.user.id, 'password_changed');
   res.json(await startSession(res, req.user));
 });

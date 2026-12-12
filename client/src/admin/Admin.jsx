@@ -8,6 +8,7 @@ import NotFound from '../pages/NotFound.jsx';
 import Movies from './Movies.jsx';
 import { RequestsAdmin, CollectionsAdmin } from './Community.jsx';
 import { Users, CommentsAdmin, Reports, Telegram, Genres, Announcements } from './Manage.jsx';
+import SecurityLog from './SecurityLog.jsx';
 
 const TOTALS = [
   ['users', 'Jami foydalanuvchilar'], ['movies', 'Jami kinolar'], ['newToday', 'Bugun ro\'yxatdan o\'tgan'], ['activeDay', 'Faol (24 soat)'], ['activeMonth', 'Faol (30 kun)'],
@@ -57,7 +58,7 @@ function Dashboard() {
 
 const SECTIONS = {
   '': ['Dashboard', Dashboard], movies: ['Kinolar', Movies], requests: ['Buyurtmalar', RequestsAdmin], collections: ['To\'plamlar', CollectionsAdmin],genres: ['Janrlar', Genres], users: ['Foydalanuvchilar', Users],
-  comments: ['Izohlar', CommentsAdmin], reports: ['Shikoyatlar', Reports], telegram: ['Telegram bot', Telegram], announcements: ['E\'lonlar', Announcements],
+  comments: ['Izohlar', CommentsAdmin], reports: ['Shikoyatlar', Reports], telegram: ['Telegram bot', Telegram], security: ['Xavfsizlik jurnali', SecurityLog],announcements: ['E\'lonlar', Announcements],
 };
 
 export default function Admin() {

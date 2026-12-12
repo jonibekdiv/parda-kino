@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import TelegramLogin from '../components/TelegramLogin.jsx';
+import { MfaStep } from '../components/Mfa.jsx';
 import { useAuth } from '../auth.jsx';
 import { useUi, useSeo } from '../ui.jsx';
 
@@ -47,10 +48,11 @@ export const DevLink = ({ url }) => {
 };
 
 export function Login() {
-  const { user, login } = useAuth();
+  const { user, login, mfaToken } = useAuth();
   const { t } = useUi();
   const from = useLocation().state?.from || '/';
   if (user) return <Navigate to={from} replace />;
+  if (mfaToken) return <MfaStep />;
   return (
     <Form title={t('login')} submit={t('login')} onSubmit={login} fields={[['email', 'a.email', 'email', { autoComplete: 'email' }], ['password', 'a.password', 'password', { autoComplete: 'current-password' }]]}>
       <TelegramLogin />

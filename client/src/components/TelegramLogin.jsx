@@ -21,7 +21,10 @@ export default function TelegramLogin() {
       }
       try {
         const { data } = await api.post('/auth/telegram/check', { code: login.code });
-        if (data.user) start(data);
+        if (data.user || data.mfaRequired) {
+          setLogin(null);
+          start(data);
+        }
       } catch (e) {
         setMessage(errorText(e));
         setLogin(null);

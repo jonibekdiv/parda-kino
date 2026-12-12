@@ -249,6 +249,10 @@
 :root[data-theme='light'] .header:not(.over) { background: rgba(255, 246, 241, .86); }
 :root[data-theme='light'] .footer { background: linear-gradient(180deg, #fde8e6, #fff6f1); }
 
+/* ikki bosqichli kirish */
+.mfa { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.mfa-key { display: block; padding: .8rem 1rem; border-radius: 10px; background: var(--surface-2); font-size: 1.05rem; word-spacing: .3rem; user-select: all; overflow-wrap: anywhere; }
+
 /* to'liq enli fon aylantirish chizig'i chiqarmasin */
 body { overflow-x: clip; }
 

@@ -263,6 +263,18 @@ admin.get('/downloads', async (req, res) => {
   ) });
 });
 
+// ---------- Xavfsizlik jurnali ----------
+admin.get('/audit', async (req, res) => {
+  const f = parse(z.object({ q: z.string().max(100).default(''), ...paging }), req.query);
+  const where = "WHERE a.action ILIKE $1 OR COALESCE(u.email,'') ILIKE $1";
+  const { total } = await one(`SELECT count(*)::int AS total FROM audit_log a LEFT JOIN users u ON u.id=a.user_id ${where}`, [like(f.q)]);
+  const items = await rows(
+    `SELECT a.id, a.action, a.target, a.ip, a.created_at AS "createdAt", u.email FROM audit_log a LEFT JOIN users u ON u.id=a.user_id ${where} ORDER BY a.id DESC LIMIT $2 OFFSET $3`,
+    [like(f.q), f.limit, (f.page - 1) * f.limit],
+  );
+  res.json({ items, total, page: f.page, pages: Math.max(1, Math.ceil(total / f.limit)) });
+});
+
 admin.post('/announcements', async (req, res) => {
   const d = parse(z.object({ title: z.string().trim().min(2).max(120), body: z.string().trim().max(1000).default('') }), req.body);
   const result = await query("INSERT INTO notifications (user_id, type, title, body) SELECT id, 'announcement', $1, $2 FROM users RETURNING id", [d.title, d.body]);

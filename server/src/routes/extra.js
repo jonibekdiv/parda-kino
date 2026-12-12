@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { config } from '../config.js';
 import { query, rows, one } from '../db/index.js';
 import { parse, idParam, HttpError } from '../lib/http.js';
-import { requireAuth, requireAdmin, startSession, sha256 } from '../lib/auth.js';
+import { requireAuth, requireAdmin, loginOrMfa, sha256 } from '../lib/auth.js';
 import { slugify } from '../lib/slug.js';
 import { CARD } from '../services/movies.js';
 import { setRequestStatus, matchNumber } from '../services/community.js';
@@ -105,5 +105,6 @@ extra.post('/auth/telegram/check', limiter(300, 900000), async (req, res) => {
   if (!login) return res.json({ user: null });
   const user = await one('SELECT * FROM users WHERE id=$1 AND NOT is_blocked', [login.user_id]);
   if (!user) throw new HttpError(403, 'Hisobingiz bloklangan', 'BLOCKED');
-  res.json(await startSession(res, user));
+  // ikki bosqichli kirish yoqilgan bo'lsa, Telegram orqali kirishda ham kod so'raladi
+  res.json(await loginOrMfa(res, user));
 });

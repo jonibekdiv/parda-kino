@@ -11,6 +11,7 @@ export const useAuth = () => useContext(AuthContext);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(undefined); // undefined = tekshirilmoqda
   const queryClient = useQueryClient();
+  const [mfaToken, setMfaToken] = useState(null); // ikkinchi bosqich kutilmoqda
 
   useEffect(() => {
     onSessionChange(setUser);
@@ -18,7 +19,9 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(() => {
-    const start = ({ accessToken, user: next }) => {
+    const start = ({ accessToken, user: next, mfaToken: pending }) => {
+      if (pending) return setMfaToken(pending);
+      setMfaToken(null);
       setToken(accessToken);
       setUser(next);
       queryClient.clear();
@@ -27,6 +30,8 @@ export function AuthProvider({ children }) {
       user,
       setUser,
       start,
+      mfaToken,
+      cancelMfa: () => setMfaToken(null),
       async login(body) { start((await api.post('/auth/login', body)).data); },
       async register(body) {
         const { data } = await api.post('/auth/register', body);
@@ -41,7 +46,7 @@ export function AuthProvider({ children }) {
       },
       reload: async () => setUser((await api.get('/auth/me')).data.user),
     };
-  }, [user, queryClient]);
+  }, [user, mfaToken, queryClient]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

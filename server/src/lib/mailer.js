@@ -18,7 +18,8 @@ export async function sendLink(to, subject, text, link) {
     }
     return {};
   }
-  if (config.isProd) {
+  // serverless'da NODE_ENV sozlanmagan bo'lsa ham havola javobga chiqmaydi
+  if (config.isProd || config.serverless) {
     console.error('SMTP sozlanmagan: xat yuborilmadi');
     return {};
   }

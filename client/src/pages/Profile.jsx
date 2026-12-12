@@ -9,6 +9,7 @@ import { useUi, useSeo } from '../ui.jsx';
 import MovieCard from '../components/MovieCard.jsx';
 import { Query, Empty } from '../components/States.jsx';
 import { DevLink } from './Auth.jsx';
+import { MfaSettings } from '../components/Mfa.jsx';
 
 const TABS = [['', 'u.edit'], ['security', 'u.security'], ['favorites', 'nav.favorites'], ['later', 'u.later'], ['watched', 'u.watched'],['continue', 'u.continue'], ['history', 'u.history'], ['ratings', 'u.ratings'], ['comments', 'u.comments'], ['downloads', 'u.downloads']];
 
@@ -90,6 +91,7 @@ function Security() {
         <button className="btn primary">{t('save')}</button>
       </form>
       {message}
+      <MfaSettings />
     </div>
   );
 }

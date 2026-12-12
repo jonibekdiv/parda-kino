@@ -260,3 +260,23 @@ ALTER TABLE requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE collections ENABLE ROW LEVEL SECURITY;
 ALTER TABLE collection_movies ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tg_logins ENABLE ROW LEVEL SECURITY;
+
+-- Xavfsizlik jurnali: admin harakatlari, muvaffaqiyatsiz kirishlar (parol va tokenlar yozilmaydi)
+CREATE TABLE IF NOT EXISTS audit_log (
+  id BIGSERIAL PRIMARY KEY,
+  user_id INT REFERENCES users(id) ON DELETE SET NULL,
+  action TEXT NOT NULL,
+  target TEXT NOT NULL DEFAULT '',
+  ip TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS audit_log_user_idx ON audit_log(user_id, action, created_at);
+CREATE INDEX IF NOT EXISTS audit_log_time_idx ON audit_log(created_at DESC);
+ALTER TABLE audit_log ENABLE ROW LEVEL SECURITY;
+
+-- Ikki bosqichli kirish (TOTP): kalit shifrlangan holda saqlanadi
+ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_secret TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_counter BIGINT NOT NULL DEFAULT -1;
+ALTER TABLE tokens DROP CONSTRAINT IF EXISTS tokens_type_check;
+ALTER TABLE tokens ADD CONSTRAINT tokens_type_check CHECK (type IN ('verify','reset','refresh','tglink','mfa'));

@@ -20,23 +20,25 @@ import { seo } from './routes/seo.js';
 import { stream } from './routes/stream.js';
 import { extra } from './routes/extra.js';
 import { openapi } from './docs/openapi.js';
+import { audit, CSP, PERMISSIONS_POLICY } from './lib/security.js';
 
-const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
+const AUDIT_FIELDS = ['title', 'role', 'isBlocked', 'isHidden', 'isActive', 'status', 'chatId', 'uz', 'en'];
+const publicDir =path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
 export function createApp() {
   const app = express();
   app.set('trust proxy', 1);
+  const https = config.serverless || (config.isProd && config.clientUrl.startsWith('https'));
   app.use(helmet({
-    contentSecurityPolicy: {
-      directives: {
-        'img-src': ["'self'", 'data:', 'https:'],
-        'media-src': ["'self'", 'https:'],
-        'frame-src': ['https://www.youtube.com', 'https://www.youtube-nocookie.com'],
-        'upgrade-insecure-requests': config.isProd && config.clientUrl.startsWith('https') ? [] : null,
-      },
-    },
+    contentSecurityPolicy: { useDefaults: false, directives: { ...CSP, 'upgrade-insecure-requests': https ? [] : null } },
+    frameguard: { action: 'deny' },
+    strictTransportSecurity: { maxAge: 63072000, includeSubDomains: true },
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   }));
+  app.use((req, res, next) => {
+    res.set('Permissions-Policy', PERMISSIONS_POLICY);
+    next();
+  });
   app.use(compression());
   app.use('/api', cors({ origin: config.clientUrl, credentials: true }));
   app.use(express.json({ limit: '200kb' }));
@@ -48,6 +50,17 @@ export function createApp() {
   app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapi));
   if (config.serverless) app.post('/api/telegram/webhook', telegramWebhook);
   app.use('/api/stream', stream);
+  // admin tomonidan qilingan har bir o'zgartirish jurnalga yoziladi (so'rov tanasidan faqat xavfsiz maydonlar)
+  app.use('/api/admin', (req, res, next) => {
+    if (req.method !== 'GET') {
+      res.on('finish', () => {
+        if (!req.user || res.statusCode >= 400) return;
+        const fields = Object.fromEntries(Object.entries(req.body || {}).filter(([k]) => AUDIT_FIELDS.includes(k)));
+        audit(req, req.user.id, `${req.method} ${req.originalUrl.split('?')[0]}`, Object.keys(fields).length ? JSON.stringify(fields) : '');
+      });
+    }
+    next();
+  });
   app.use('/api', extra);
   app.use('/api/auth', auth);
   app.use('/api/movies', movies);
