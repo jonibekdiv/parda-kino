@@ -3,6 +3,7 @@ import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Clock, Eye, Heart, Play, Send, Share2, Star } from 'lucide-react';
 import { api, get } from '../api.js';
+import { burst } from '../fx.js';
 import { useAuth } from '../auth.jsx';
 import { useUi, useSeo } from '../ui.jsx';
 import Player from '../components/Player.jsx';
@@ -86,7 +87,7 @@ export default function Movie() {
             {movie.telegramUrl
               ? <a className="btn telegram" href={movie.telegramUrl} target="_blank" rel="noreferrer"><Send size={17} /> {t('m.telegram')}</a>
               : <button className="btn" disabled title={t('m.noTelegram')}><Send size={17} /> {t('m.telegram')}</button>}
-            <button className="btn" onClick={toggleFavorite} disabled={act.isPending} aria-pressed={!!movie.mine?.favorite}>
+            <button className="btn fav" onClick={(e) => { if (user) burst(e); toggleFavorite(); }} disabled={act.isPending} aria-pressed={!!movie.mine?.favorite}>
               <Heart size={17} fill={movie.mine?.favorite ? 'currentColor' : 'none'} /> {t(movie.mine?.favorite ? 'm.removeFav' : 'm.addFav')} <span className="badge">{movie.favoritesCount}</span>
             </button>
             {[['later', <Clock key="i" size={17} />], ['watched', <Check key="i" size={17} />]].map(([list, icon]) => (
@@ -100,7 +101,7 @@ export default function Movie() {
           {!movie.telegramUrl && <p className="muted">{t('m.noTelegram')}</p>}
           <fieldset className="stars" disabled={act.isPending}>
             <legend>{t('m.yourRating')}</legend>
-            {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <button key={n} type="button" className={movie.mine?.rating >= n ? 'on' : ''} aria-pressed={movie.mine?.rating === n} onClick={() => rate(n)}>{n}</button>)}
+            {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <button key={n} type="button" className={movie.mine?.rating >= n ? 'on' : ''} style={{ '--i': n }} aria-pressed={movie.mine?.rating === n} onClick={() => rate(n)}>{n}</button>)}
           </fieldset>
           {user && !user.emailVerified && <p className="muted">{t('a.verifyNeeded')}</p>}
         </div>

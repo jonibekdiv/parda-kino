@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import Search from './Search.jsx';
 import { Bell, Dices, Heart, LogOut, Menu, Moon, Smartphone, Sun, X } from 'lucide-react';
@@ -31,13 +31,46 @@ export default function Layout({ children }) {
   }, []);
   const over = pathname === '/' && !scrolled && !open;
 
+  // menyudagi fon tanlangan bo'limdan kursor ostidagisiga sirg'alib o'tadi
+  const links = useRef(null);
+  useLayoutEffect(() => {
+    const box = links.current;
+    const pill = box.querySelector('.nav-pill');
+    const move = (target) => {
+      const link = target ?? box.querySelector('a.active');
+      pill.style.opacity = link ? 1 : 0;
+      if (!link) return;
+      pill.style.width = `${link.offsetWidth}px`;
+      pill.style.height = `${link.offsetHeight}px`;
+      pill.style.transform = `translate(${link.offsetLeft}px, ${link.offsetTop}px)`;
+    };
+    const over = (e) => { const link = e.target.closest('a'); if (link) move(link); };
+    const out = () => move();
+    box.addEventListener('pointerover', over);
+    box.addEventListener('pointerleave', out);
+    const resize = new ResizeObserver(out);
+    box.querySelectorAll('a').forEach((a) => resize.observe(a));
+    move();
+    return () => {
+      box.removeEventListener('pointerover', over);
+      box.removeEventListener('pointerleave', out);
+      resize.disconnect();
+    };
+  }, [pathname, lang, user]);
+
   const navigate = useNavigate();
+  const [rolling, setRolling] = useState(false);
   const random = async () => {
     const current = pathname.startsWith('/movies/') ? pathname.split('/')[2] : '';
+    setRolling(true);
     try {
-      navigate(`/movies/${(await get('/movies/random', { not: current })).slug}`);
+      // shoshqol kamida yarim soniya aylansin
+      const [movie] = await Promise.all([get('/movies/random', { not: current }), new Promise((r) => setTimeout(r, 500))]);
+      navigate(`/movies/${movie.slug}`);
     } catch {
       navigate('/movies');
+    } finally {
+      setRolling(false);
     }
   };
 
@@ -53,7 +86,8 @@ export default function Layout({ children }) {
     setInstall(null);
   };
 
-  const count = (n) => (n ?<span className="badge">{n}</span> : null);
+  // key={n}: son o'zgarganda belgi "sakraydi"
+  const count = (n) => (n ? <span key={n} className="badge">{n}</span> : null);
 
   return (
     <>
@@ -63,7 +97,8 @@ export default function Layout({ children }) {
           {open ? <X size={20} /> : <Menu size={20} />}
         </button>
         <nav className={open ? 'nav open' : 'nav'}>
-          <div className="nav-links">
+          <div className="nav-links" ref={links}>
+            <span className="nav-pill" aria-hidden="true" />
             <NavLink to="/" end>{t('nav.home')}</NavLink>
             <NavLink to="/movies" end>{t('nav.catalog')}</NavLink>
             <Link to="/movies?genre=animation">{t('nav.cartoons')}</Link>
@@ -73,15 +108,15 @@ export default function Layout({ children }) {
           </div>
           <div className="nav-actions">
             <Search />
-            <button type="button" className="icon-btn" onClick={random} aria-label={t('random')} title={t('random')}><Dices size={19} /></button>
+            <button type="button" className={rolling ? 'icon-btn dice rolling' : 'icon-btn dice'} onClick={random} disabled={rolling} aria-label={t('random')} title={t('random')}><Dices size={19} /></button>
             {install && <button type="button" className="icon-btn" onClick={installApp} aria-label={t('install')} title={t('install')}><Smartphone size={19} /></button>}
             {user && (
               <>
                 <NavLink to="/favorites" className="icon-btn" aria-label={t('nav.favorites')} title={t('nav.favorites')}><Heart size={19} />{count(favorites.data?.items.length)}</NavLink>
-                <NavLink to="/notifications" className="icon-btn" aria-label={t('nav.notifications')} title={t('nav.notifications')}><Bell size={19} />{count(notes.data?.unread)}</NavLink>
+                <NavLink to="/notifications" className={notes.data?.unread ? 'icon-btn ring' : 'icon-btn'} aria-label={t('nav.notifications')} title={t('nav.notifications')}><Bell size={19} />{count(notes.data?.unread)}</NavLink>
               </>
             )}
-            <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={t('theme')} title={t('theme')}>{theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}</button>
+            <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={t('theme')} title={t('theme')}><span key={theme} className="theme-icon">{theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}</span></button>
             <select aria-label={t('language')} value={lang} onChange={(e) => setLang(e.target.value)}>
               {LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}
             </select>

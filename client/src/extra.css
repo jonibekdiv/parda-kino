@@ -130,6 +130,66 @@
   .player:not(:fullscreen) .controls label { display: none; }
 }
 
+/* ---------- Animatsiyalar (harakat kamaytirilgan rejimda styles.css hammasini o'chiradi) ---------- */
+/* 1. sevimli: yurak sakraydi, uchqunlar sochiladi */
+.btn.fav { position: relative; }
+.btn.fav.burst .lucide-heart { animation: heart-beat .6s cubic-bezier(.2, 1.6, .4, 1); }
+.btn.fav.burst::after { content: ''; position: absolute; top: calc(50% - 3px); left: 1.35rem; width: 6px; height: 6px; border-radius: 50%; pointer-events: none; animation: sparks .65s ease-out forwards; }
+.btn.fav.icon.burst::after { left: calc(50% - 3px); }
+@keyframes heart-beat { 0% { transform: scale(.4); } 55% { transform: scale(1.45); } 100% { transform: scale(1); } }
+@keyframes sparks {
+  0% { box-shadow: 0 0 0 0 #ff5d7a, 0 0 0 0 #f2b84b, 0 0 0 0 #ff5d7a, 0 0 0 0 #f2b84b, 0 0 0 0 #ff5d7a, 0 0 0 0 #f2b84b, 0 0 0 0 #ff5d7a, 0 0 0 0 #f2b84b; opacity: 1; }
+  100% { box-shadow: 0 -30px 0 -2px #ff5d7a, 22px -22px 0 -2px #f2b84b, 30px 0 0 -2px #ff5d7a, 22px 22px 0 -2px #f2b84b, 0 30px 0 -2px #ff5d7a, -22px 22px 0 -2px #f2b84b, -30px 0 0 -2px #ff5d7a, -22px -22px 0 -2px #f2b84b; opacity: 0; }
+}
+.icon-btn .badge { animation: badge-pop .45s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes badge-pop { from { transform: scale(0); } }
+
+/* 2. kartalar: play tugmasi kattalashib chiqadi, poster ustidan yorug'lik o'tadi */
+.card-art::after { background-size: 1.2rem; transition: opacity .3s, background-size .45s cubic-bezier(.2, 1.6, .4, 1); }
+.card:hover .card-art::after, .card:focus-visible .card-art::after { background-size: 3.2rem; }
+.card-art::before { content: ''; position: absolute; z-index: 1; top: 0; bottom: 0; left: -75%; width: 50%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .35), transparent); transform: skewX(-18deg); pointer-events: none; }
+.card:hover .card-art::before { left: 130%; transition: left .7s ease; }
+
+/* 3. tasodifiy kino: shoshqol aylanadi */
+.dice .lucide { transition: transform .35s cubic-bezier(.2, 1.6, .4, 1); }
+.dice:hover .lucide { transform: rotate(20deg) scale(1.1); }
+.dice.rolling .lucide { animation: spin .5s linear infinite; }
+
+/* 4. mavzu: quyosh va oy aylanib almashadi */
+.theme-icon { display: grid; animation: theme-turn .55s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes theme-turn { from { opacity: 0; transform: rotate(-120deg) scale(.3); } }
+
+/* 5. "Tomosha qilish": vaqti-vaqti bilan yorug'lik chizig'i o'tadi */
+.hero-actions .btn.primary, .actions .btn.primary { position: relative; overflow: hidden; }
+.hero-actions .btn.primary::after, .actions .btn.primary::after { content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .45), transparent); transform: skewX(-20deg); animation: shine 3.5s ease-in-out 1s infinite; pointer-events: none; }
+@keyframes shine { 0% { left: -60%; } 30%, 100% { left: 140%; } }
+
+/* 6. o'qilmagan bildirishnoma: qo'ng'iroq chayqaladi */
+.icon-btn.ring > .lucide { transform-origin: 50% 0; animation: ring 2.4s ease-in-out infinite; }
+@keyframes ring { 0%, 55%, 100% { transform: rotate(0); } 62% { transform: rotate(18deg); } 70% { transform: rotate(-15deg); } 78% { transform: rotate(10deg); } 86% { transform: rotate(-6deg); } }
+
+/* 7. baho: kursor ostigacha bo'lgan raqamlar birin-ketin yonadi */
+.stars button { transition: transform .2s, background .2s, border-color .2s; transition-delay: calc(var(--i) * 18ms); }
+.stars:not(:disabled) button:hover, .stars:not(:disabled) button:has(~ button:hover) { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 30%, var(--surface)); transform: translateY(-3px); }
+.stars button.on { animation: star-pop .35s ease-out calc(var(--i) * 40ms); }
+@keyframes star-pop { 45% { transform: scale(1.25); } }
+
+/* 8. bo'limlar pastga tushganda silliq paydo bo'ladi (styles.css dagidan sezilarliroq) */
+@supports (animation-timeline: view()) {
+  .section { animation: reveal-up linear both; animation-timeline: view(); animation-range: entry 0% entry 30%; }
+  @keyframes reveal-up { from { opacity: 0; transform: translateY(60px) scale(.97); } }
+}
+
+/* 9. menyu: fon bir yozuvdan ikkinchisiga sirg'alib o'tadi */
+.nav-links { position: relative; isolation: isolate; }
+.nav-pill { position: absolute; z-index: -1; top: 0; left: 0; border-radius: 999px; background: color-mix(in srgb, var(--curtain) 36%, transparent); opacity: 0; pointer-events: none; transition: transform .4s cubic-bezier(.22, 1, .36, 1), width .4s cubic-bezier(.22, 1, .36, 1), opacity .25s; }
+.header.over .nav-pill { background: rgba(255, 255, 255, .16); }
+.nav .nav-links a.active, .nav .nav-links a:hover, .header.over .nav .nav-links a.active, .header.over .nav .nav-links a:hover { background: transparent; }
+@media (max-width: 1140px) {
+  .nav-pill { display: none; }
+  .nav .nav-links a.active { background: color-mix(in srgb, var(--curtain) 32%, transparent); }
+}
+
 /* to'liq enli fon aylantirish chizig'i chiqarmasin */
 body { overflow-x: clip; }
 

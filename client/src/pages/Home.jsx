@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Heart, Play, Share2, Star } from 'lucide-react';
 import { api, get } from '../api.js';
+import { burst } from '../fx.js';
 import { useAuth } from '../auth.jsx';
 import { useUi, useSeo } from '../ui.jsx';
 import { Row } from '../components/MovieCard.jsx';
@@ -71,7 +72,7 @@ function Hero({ movies }) {
         <div className="hero-actions">
           <Link className="btn primary" to={`/movies/${hero.slug}#watch`}><Play size={17} fill="currentColor" /> {t('home.watch')}</Link>
           <Link className="btn glass" to={`/movies/${hero.slug}`}>{t('home.details')}</Link>
-          <button className="btn glass icon" onClick={toggleFavorite} aria-pressed={saved} aria-label={t(saved ? 'm.removeFav' : 'm.addFav')} title={t(saved ? 'm.removeFav' : 'm.addFav')}><Heart size={19} fill={saved ? 'currentColor' : 'none'} /></button>
+          <button className="btn glass icon fav" onClick={(e) => { if (user) burst(e); toggleFavorite(); }} aria-pressed={saved} aria-label={t(saved ? 'm.removeFav' : 'm.addFav')} title={t(saved ? 'm.removeFav' : 'm.addFav')}><Heart size={19} fill={saved ? 'currentColor' : 'none'} /></button>
           <button className="btn glass icon" onClick={share} aria-label={t('share')} title={t('share')}><Share2 size={19} /></button>
           {copied && <span role="status">{t('copied')}</span>}
         </div>
