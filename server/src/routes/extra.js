@@ -1,7 +1,7 @@
 // Kino buyurtmalari, to'plamlar va Telegram orqali kirish
 import crypto from 'node:crypto';
 import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { Telegram } from 'telegraf';
 import { z } from 'zod';
 import { config } from '../config.js';

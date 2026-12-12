@@ -1,6 +1,6 @@
 // Ommaviy katalog va kinoga tegishli foydalanuvchi amallari
 import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { config } from '../config.js';
 import { query, rows, one, tx } from '../db/index.js';
