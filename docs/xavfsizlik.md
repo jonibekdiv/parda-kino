@@ -66,7 +66,7 @@ Origin tekshiruvi, qat'iy CSP va boshqa sarlavhalar, xavfsizlik hodisalarining J
 
 ## H. Deploy bo'yicha tavsiyalar
 
-1. Domen ishlagach Vercel → Environment Variables'da `CLIENT_URL` ni `https://pardakino.uz` ga almashtirib, qayta deploy qiling.
+1. `CLIENT_URL` = `https://pardakino.uz` (sozlangan). Manzil o'zgarsa, avval DNS ochilganini tekshirib, keyin almashtiring.
 2. Admin hisobida 2 bosqichli kirishni yoqing: Kabinet → Parol. Telefonni yo'qotsangiz, bazada `mfa_enabled=false` qilinadi.
 3. Uzun, boshqa joyda ishlatilmagan admin paroli qo'ying.
 4. `JWT_SECRET` o'zgartirilsa, 2 bosqichli kirishni qayta yoqish kerak (yoki oldindan alohida `MFA_KEY` qo'shing).
@@ -92,4 +92,4 @@ Origin tekshiruvi, qat'iy CSP va boshqa sarlavhalar, xavfsizlik hodisalarining J
 ## J. Mozilla Observatory tayyorligi
 
 ✅ CSP · ✅ HSTS · ✅ X-Content-Type-Options · ✅ X-Frame-Options / frame-ancestors · ✅ Referrer-Policy ·
-✅ Secure cookie · ✅ HTTPS yo'naltirish. Natija: A+ (domen ulangach `pardakino.uz` uchun qayta tekshiring).
+✅ Secure cookie · ✅ HTTPS yo'naltirish. Natija: A+; `pardakino.uz` (2026-12-14): **A+, 120 ball, 12/12**.

@@ -2,7 +2,7 @@
 
 Ochiq litsenziyali filmlarni tomosha qilish, baholash va Telegram bot orqali olish uchun full stack web ilova.
 
-**Ishlaydigan sayt:** https://parda-kino.vercel.app
+**Ishlaydigan sayt:** https://pardakino.uz
 
 ## Imkoniyatlar
 
