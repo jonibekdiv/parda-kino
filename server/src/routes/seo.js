@@ -38,7 +38,7 @@ if (fs.existsSync(config.clientDist)) {
 
   const template = fs.readFileSync(path.join(config.clientDist, 'index.html'), 'utf8');
   const pages = {
-    '/': ['Parda — onlayn kinoteatr', 'Ochiq litsenziyali kinolarni onlayn tomosha qiling, baholang va Telegram orqali yuklab oling.'],
+    '/': ['Parda Kino — onlayn kinoteatr | pardakino.uz', 'Parda Kino: ochiq litsenziyali kino va multfilmlarni onlayn tomosha qiling, baholang va Telegram bot orqali yuklab oling.'],
     '/movies': ['Kinolar katalogi — Parda', 'Janr, yil, davlat va til bo\'yicha kino qidirish.'],
     '/about': ['Sayt haqida — Parda', 'Parda kino platformasi haqida ma\'lumot.'],
   };
@@ -50,7 +50,7 @@ if (fs.existsSync(config.clientDist)) {
     const match = /^\/movies\/([\w-]+)$/.exec(req.path);
     if (match) {
       const m = await one('SELECT title, year, description_uz, description_en, poster_url FROM movies WHERE slug=$1 AND NOT is_hidden', [match[1]]);
-      if (m) meta = { ...meta, title: `${m.title} (${m.year}) — Parda`, description: (m.description_uz || m.description_en).slice(0, 200), image: absolute(m.poster_url) };
+      if (m) meta = { ...meta, title: `${m.title} (${m.year}) — onlayn ko'rish | Parda Kino`, description: (m.description_uz || m.description_en).slice(0, 200), image: absolute(m.poster_url) };
       else status = 404;
     } else if (!pages[req.path] && !/^\/(login|register|verify-email|forgot-password|reset-password|profile|favorites|notifications|admin|requests|collections)(\/|$)/.test(req.path)) {
       status = 404;
