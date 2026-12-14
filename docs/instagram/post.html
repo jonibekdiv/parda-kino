@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Parda Kino — Instagram post (1080x1350)</title>
+<style>
+  @font-face { font-family: U; font-weight: 700; src: url(../../node_modules/@fontsource/unbounded/files/unbounded-latin-700-normal.woff2); }
+  @font-face { font-family: G; font-weight: 500; src: url(../../node_modules/@fontsource/golos-text/files/golos-text-latin-500-normal.woff2); }
+  @font-face { font-family: G; font-weight: 700; src: url(../../node_modules/@fontsource/golos-text/files/golos-text-latin-700-normal.woff2); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1080px; height: 1350px; overflow: hidden; position: relative; color: #f4eef2; font-family: G, sans-serif; text-align: center;
+    background: radial-gradient(900px 620px at 50% 34%, #3a2343 0%, #171019 72%); }
+
+  /* Parda: ikki yon va tepadagi burmalar */
+  .side, .top { position: absolute; z-index: 2; background: repeating-linear-gradient(90deg, #5c0f22 0, #b3243f 26px, #8c1a32 44px, #5c0f22 62px); }
+  .side { top: 0; bottom: 0; width: 150px; }
+  .side.l { left: 0; clip-path: polygon(0 0, 100% 0, 66% 24%, 36% 52%, 70% 66%, 52% 100%, 0 100%); }
+  .side.r { right: 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 48% 100%, 30% 66%, 64% 52%, 34% 24%); }
+  .top { left: 0; right: 0; top: 0; height: 92px; z-index: 3;
+    -webkit-mask: radial-gradient(60px 44px at 60px 0, #000 98%, #0000) 0 100% / 120px 44px repeat-x, linear-gradient(#000 0 0) top / 100% 49px no-repeat; }
+  .tie { position: absolute; z-index: 4; top: 690px; width: 74px; height: 24px; border-radius: 12px; background: linear-gradient(#ffd98a, #c98f22); }
+  .tie.l { left: 26px; } .tie.r { right: 26px; }
+
+  main { position: absolute; inset: 0; z-index: 5; }
+  .first { position: absolute; top: 126px; left: 0; right: 0; font-size: 38px; font-weight: 500; }
+  h1 { position: absolute; top: 188px; left: 0; right: 0; font: 700 88px/1.1 U, sans-serif; color: #f2b84b; white-space: nowrap; }
+  .what { position: absolute; top: 312px; left: 190px; right: 190px; font-size: 32px; line-height: 1.4; color: #d5c8d8; }
+
+  .posters { position: absolute; top: 450px; left: 0; right: 0; height: 410px; }
+  .posters img { position: absolute; width: 250px; height: 370px; object-fit: cover; border-radius: 16px; border: 3px solid #f2b84b; box-shadow: 0 24px 50px #000a; }
+  .posters img:nth-child(1) { left: 208px; top: 34px; transform: rotate(-9deg); }
+  .posters img:nth-child(3) { right: 208px; top: 34px; transform: rotate(9deg); }
+  .posters img:nth-child(2) { left: 407px; top: 0; width: 266px; height: 394px; z-index: 1; }
+
+  /* Kino chiptalari */
+  ul { position: absolute; top: 905px; left: 160px; right: 160px; list-style: none; display: grid; gap: 20px; }
+  li { height: 100px; display: flex; align-items: center; border-radius: 18px; background: #f7ecd9; color: #2a1320; text-align: left;
+    -webkit-mask: radial-gradient(circle 15px at 200px 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 15px at 200px 100%, #0000 98%, #000) bottom / 100% 51% no-repeat; }
+  li span { width: 200px; align-self: stretch; display: grid; place-items: center; border-right: 3px dashed #b3243f66; font-size: 30px; font-weight: 700; color: #b3243f; }
+  li b { padding-left: 34px; font: 700 34px U, sans-serif; }
+
+  footer { position: absolute; bottom: 24px; left: 0; right: 0; font-size: 20px; color: #9c8aa0; }
+</style>
+</head>
+<body>
+  <div class="top"></div><div class="side l"></div><div class="side r"></div>
+  <div class="tie l"></div><div class="tie r"></div>
+  <main>
+    <p class="first">Mening birinchi loyiham</p>
+    <h1>Parda Kino</h1>
+    <p class="what">Onlayn kinoteatr: sayt, Telegram bot va yangiliklar kanali</p>
+    <div class="posters">
+      <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Sintel_poster.jpg/500px-Sintel_poster.jpg" alt="Sintel">
+      <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Spring2019AlphaPosterBlender.jpg/500px-Spring2019AlphaPosterBlender.jpg" alt="Spring">
+      <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Sprite_Fright-movie_poster.jpg/500px-Sprite_Fright-movie_poster.jpg" alt="Sprite Fright">
+    </div>
+    <ul>
+      <li><span>Sayt</span><b>pardakino.uz</b></li>
+      <li><span>Bot</span><b>@PardaKinoBot</b></li>
+      <li><span>Kanal</span><b>@PardaKino</b></li>
+    </ul>
+    <footer>Posterlar: Blender Foundation ochiq filmlari, CC BY</footer>
+  </main>
+</body>
+</html>
